@@ -1,13 +1,68 @@
-import React, { useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import React, { useState, useEffect } from 'react';
 import { Container } from '../components/common/Container/Container';
-import { Button } from '../components/common/Button/Button';
 import { MOCK_DEALS } from '../data/mockDeals';
 import { DealCard } from '../components/listings/DealCard/DealCard';
+import './Explore.css';
+
+const FOOD_CATEGORIES = [
+  {
+    id: 'all',
+    label: 'All',
+    keywords: [],
+    image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'desserts',
+    label: 'Desserts',
+    keywords: ['pastry', 'croissant', 'dessert', 'truffle', 'macaron', 'bakery'],
+    image: 'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'ice-cream',
+    label: 'Ice Cream',
+    keywords: ['ice cream', 'gelato', 'sundae'],
+    image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'burger',
+    label: 'Burger',
+    keywords: ['burger', 'patty'],
+    image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'fries',
+    label: 'Fries',
+    keywords: ['fries', 'wedges'],
+    image: 'https://images.unsplash.com/photo-1576107232684-1279f390859f?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'sandwich',
+    label: 'Sandwich',
+    keywords: ['sandwich', 'sub', 'salad'],
+    image: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'pizza',
+    label: 'Pizza',
+    keywords: ['pizza', 'slices', 'garlic bread'],
+    image: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'cold-coffee',
+    label: 'Cold Coffee',
+    keywords: ['coffee', 'juice', 'drink'],
+    image: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=200&q=80',
+  },
+  {
+    id: 'paratha',
+    label: 'Paratha',
+    keywords: ['paratha', 'roti', 'indian'],
+    image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?auto=format&fit=crop&w=200&q=80',
+  },
+];
 
 export const Explore = () => {
-  const { user, profile, signOut } = useAuth();
+  const [selectedCategory, setSelectedCategory] = useState('all');
 
   // Prevent authenticated customers from navigating back to Home.jsx or EnterDetails.jsx via Chrome Back button
   useEffect(() => {
@@ -19,79 +74,64 @@ export const Explore = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  const activeCategoryObj = FOOD_CATEGORIES.find((c) => c.id === selectedCategory);
+
+  const filteredDeals =
+    selectedCategory === 'all'
+      ? MOCK_DEALS
+      : MOCK_DEALS.filter((deal) => {
+          const text = `${deal.itemName} ${deal.businessCategory} ${deal.description}`.toLowerCase();
+          return activeCategoryObj?.keywords.some((kw) => text.includes(kw));
+        });
+
   return (
-    <main style={{ minHeight: '85vh', padding: '40px 0', backgroundColor: '#F8F9FA' }}>
+    <main className="explore-page">
+      {/* Horizontal Category Strip */}
+      <div className="category-strip-wrapper">
+        <Container>
+          <div className="category-strip" role="tablist" aria-label="Food Categories">
+            {FOOD_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={selectedCategory === cat.id}
+                className={`category-item ${selectedCategory === cat.id ? 'is-active' : ''}`}
+                onClick={() => setSelectedCategory(cat.id)}
+              >
+                <img src={cat.image} alt={cat.label} className="category-item-img" />
+                <span className="category-item-label">{cat.label}</span>
+              </button>
+            ))}
+          </div>
+        </Container>
+      </div>
+
       <Container>
-        {/* Welcome Banner */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #E8E8E8',
-            borderRadius: '12px',
-            padding: '28px 32px',
-            marginBottom: '40px',
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-          }}
-        >
-          <div>
-            <span
-              style={{
-                fontSize: '0.75rem',
-                fontWeight: '800',
-                color: '#E23744',
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-              }}
-            >
-              Customer Feed
-            </span>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: '850', color: '#1C1C1C', marginTop: '4px' }}>
-              Welcome, {profile?.full_name || user?.email?.split('@')[0]}!
-            </h1>
-            <p style={{ color: '#696969', fontSize: '0.9rem', marginTop: '4px' }}>
-              📍 Showing live surplus food within pickup radius of: <strong>{profile?.address || 'Indiranagar, Bengaluru'}</strong>
-            </p>
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px' }}>
-            <Link to="/enter-details">
-              <Button variant="outline" size="sm">
-                Edit Profile
-              </Button>
-            </Link>
-            <Button variant="ghost" size="sm" onClick={signOut}>
-              Sign Out
-            </Button>
-          </div>
-        </div>
-
         {/* Live Surplus Grid Header */}
-        <div style={{ marginBottom: '24px' }}>
-          <h2 style={{ fontSize: '1.45rem', fontWeight: '800', color: '#1C1C1C' }}>
-            Available Surplus Meals for Pickup Today
+        <div className="explore-deals-header">
+          <h2 className="explore-deals-title">
+            {selectedCategory === 'all'
+              ? 'Available Surplus Meals for Pickup Today'
+              : `${activeCategoryObj?.label} Deals`}
           </h2>
-          <p style={{ color: '#696969', fontSize: '0.9rem' }}>
+          <p className="explore-deals-subtitle">
             Reserve surplus baked goods and meals directly before collection deadlines.
           </p>
         </div>
 
         {/* Grid of Deals */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-            gap: '24px',
-          }}
-        >
-          {MOCK_DEALS.map((deal) => (
-            <DealCard key={deal.id} deal={deal} />
-          ))}
-        </div>
+        {filteredDeals.length > 0 ? (
+          <div className="explore-deals-grid">
+            {filteredDeals.map((deal) => (
+              <DealCard key={deal.id} deal={deal} />
+            ))}
+          </div>
+        ) : (
+          <div className="explore-empty-state">
+            <p>No surplus deals available in <strong>{activeCategoryObj?.label}</strong> right now. Check back soon!</p>
+          </div>
+        )}
       </Container>
     </main>
   );
