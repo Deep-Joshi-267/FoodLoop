@@ -1,7 +1,7 @@
 .store-details-page {
   min-height: 85vh;
   padding: var(--space-xl) 0 var(--space-4xl);
-  background-color: var(--color-white);
+  background-color: var(--color-bg-warm);
 }
 
 .store-details-wrapper {
@@ -34,7 +34,7 @@
 /* Store Header */
 .store-header-card {
   padding-bottom: var(--space-lg);
-  border-bottom: 2px solid var(--color-border-subtle);
+  border-bottom: 2px solid #D1D5DB;
   margin-bottom: var(--space-xl);
 }
 
@@ -67,7 +67,7 @@
   align-items: flex-start;
   gap: var(--space-lg);
   padding: var(--space-xl) 0;
-  border-bottom: 1px dashed var(--color-border);
+  border-bottom: 1px dashed #CBD5E1;
 }
 
 .menu-item-row:last-child {
