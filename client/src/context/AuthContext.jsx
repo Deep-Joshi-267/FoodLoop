@@ -53,11 +53,11 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     // 1. Initial check for existing active session on mount
-    supabase.auth.getSession().then(({ data: { session: initialSession } }) => {
+    supabase.auth.getSession().then(async ({ data: { session: initialSession } }) => {
       setSession(initialSession);
       setUser(initialSession?.user ?? null);
       if (initialSession) {
-        syncWithBackend(initialSession);
+        await syncWithBackend(initialSession);
       }
       setLoading(false);
     });
@@ -76,9 +76,11 @@ export const AuthProvider = ({ children }) => {
         if (window.location.pathname === '/' || window.location.pathname === '') {
           const role = syncedUser?.role || 'customer';
           if (role === 'restaurant_owner') {
-            window.location.pathname = '/information';
+            window.location.replace('/information');
+          } else if (syncedUser?.phone && syncedUser?.address) {
+            window.location.replace('/explore');
           } else {
-            window.location.pathname = '/enter-details';
+            window.location.replace('/enter-details');
           }
         }
       } else {
@@ -120,6 +122,7 @@ export const AuthProvider = ({ children }) => {
         session,
         user,
         profile,
+        setProfile,
         loading,
         isAuthModalOpen,
         authModalConfig,

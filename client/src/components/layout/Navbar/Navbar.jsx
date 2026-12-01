@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { Style, Avatar } from '@dicebear/core';
 import definition from '@dicebear/styles/glyphs.json';
 import { Container } from '../../common/Container/Container';
@@ -13,14 +13,38 @@ const glyphsStyle = new Style(definition);
 
 export const Navbar = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState('Indiranagar, Bengaluru');
   const [searchQuery, setSearchQuery] = useState('');
   const { user, profile, signOut } = useAuth();
   const { requireAuth } = useRequireAuth();
+  const navigate = useNavigate();
+  const dropdownRef = useRef(null);
 
-  // Determine user role
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Determine user role & onboarding status
   const isCustomer = user && (profile?.role === 'customer' || user?.user_metadata?.role === 'customer' || !profile?.role);
   const isRestaurantOwner = user && (profile?.role === 'restaurant_owner' || user?.user_metadata?.role === 'restaurant_owner');
+  const hasCompletedDetails = Boolean(profile?.phone && profile?.address);
+
+  // Smart logo destination
+  const logoDestination = !user
+    ? '/'
+    : isRestaurantOwner
+    ? '/information'
+    : hasCompletedDetails
+    ? '/explore'
+    : '/enter-details';
 
   // Generate deterministic Glyphs DiceBear avatar using user.id as seed
   const avatarDataUri = useMemo(() => {
@@ -81,7 +105,7 @@ export const Navbar = () => {
       <Container className="navbar-container">
         {/* Left: Professional Tech Logo & Location (Location hidden for logged-in customers) */}
         <div className="navbar-left">
-          <Link to="/" className="navbar-brand">
+          <Link to={logoDestination} className="navbar-brand">
             <svg className="navbar-logo-symbol" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect width="32" height="32" rx="8" fill="#E23744" />
               <path
@@ -136,26 +160,62 @@ export const Navbar = () => {
 
           {user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-              {/* Profile Avatar (DiceBear Waves) */}
-              <Link to={userDashboardLink} title="View Account" style={{ display: 'flex', alignItems: 'center' }}>
-                <img
-                  src={avatarDataUri}
-                  alt="Avatar"
-                  style={{
-                    width: '38px',
-                    height: '38px',
-                    borderRadius: '50%',
-                    border: '2px solid #E23744',
-                    backgroundColor: '#FFFFFF',
-                    objectFit: 'cover',
-                    cursor: 'pointer',
-                    boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
-                    transition: 'transform 0.15s ease',
-                  }}
-                  onMouseOver={(e) => e.currentTarget.style.transform = 'scale(1.08)'}
-                  onMouseOut={(e) => e.currentTarget.style.transform = 'scale(1)'}
-                />
-              </Link>
+              {/* Profile Avatar with Dropdown (DiceBear Glyphs) */}
+              <div className="navbar-profile-wrapper" ref={dropdownRef}>
+                <button
+                  type="button"
+                  className="navbar-avatar-btn"
+                  onClick={() => setIsProfileDropdownOpen((prev) => !prev)}
+                  title="View Profile"
+                  aria-expanded={isProfileDropdownOpen}
+                >
+                  <img
+                    src={avatarDataUri}
+                    alt="Avatar"
+                    className="navbar-avatar-img"
+                  />
+                </button>
+
+                {isProfileDropdownOpen && (
+                  <div className="navbar-profile-dropdown">
+                    <div className="profile-dropdown-header">
+                      <p className="profile-dropdown-name">
+                        {profile?.full_name || user?.user_metadata?.full_name || 'Customer'}
+                      </p>
+                      <p className="profile-dropdown-email">{user.email}</p>
+                    </div>
+
+                    <div className="profile-dropdown-details">
+                      <div className="profile-detail-row">
+                        <span className="profile-detail-label">Phone:</span>
+                        <span className="profile-detail-value">
+                          {profile?.phone ? `+91 ${profile.phone}` : 'Not added'}
+                        </span>
+                      </div>
+                      <div className="profile-detail-row">
+                        <span className="profile-detail-label">Address:</span>
+                        <span className="profile-detail-value">
+                          {profile?.address || 'Not added'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="profile-dropdown-actions">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        fullWidth
+                        onClick={() => {
+                          setIsProfileDropdownOpen(false);
+                          navigate(userDashboardLink);
+                        }}
+                      >
+                        Edit Details
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
               <Button variant="outline" size="sm" onClick={signOut}>
                 Sign Out

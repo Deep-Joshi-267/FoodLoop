@@ -1,6 +1,6 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar/Navbar';
 import { Footer } from './components/layout/Footer/Footer';
 import { AuthModal } from './components/auth/AuthModal/AuthModal';
@@ -9,6 +9,22 @@ import { EnterDetails } from './pages/EnterDetails';
 import { Information } from './pages/Information';
 import { Explore } from './pages/Explore';
 
+const HomeRoute = () => {
+  const { user, profile, loading } = useAuth();
+  if (loading) return null;
+  if (user) {
+    const role = profile?.role || user?.user_metadata?.role || 'customer';
+    if (role === 'restaurant_owner') {
+      return <Navigate to="/information" replace />;
+    }
+    if (profile?.phone && profile?.address) {
+      return <Navigate to="/explore" replace />;
+    }
+    return <Navigate to="/enter-details" replace />;
+  }
+  return <Home />;
+};
+
 export const App = () => {
   return (
     <AuthProvider>
@@ -16,11 +32,11 @@ export const App = () => {
         <div className="app-root">
           <Navbar />
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<HomeRoute />} />
             <Route path="/enter-details" element={<EnterDetails />} />
             <Route path="/information" element={<Information />} />
             <Route path="/explore" element={<Explore />} />
-            <Route path="*" element={<Home />} />
+            <Route path="*" element={<HomeRoute />} />
           </Routes>
           <Footer />
           <AuthModal />

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Container } from '../components/common/Container/Container';
@@ -8,6 +8,16 @@ import { DealCard } from '../components/listings/DealCard/DealCard';
 
 export const Explore = () => {
   const { user, profile, signOut } = useAuth();
+
+  // Prevent authenticated customers from navigating back to Home.jsx or EnterDetails.jsx via Chrome Back button
+  useEffect(() => {
+    window.history.pushState(null, '', window.location.href);
+    const handlePopState = () => {
+      window.history.pushState(null, '', window.location.href);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   return (
     <main style={{ minHeight: '85vh', padding: '40px 0', backgroundColor: '#F8F9FA' }}>

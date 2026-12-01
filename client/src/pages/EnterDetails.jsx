@@ -153,9 +153,9 @@ export const EnterDetails = () => {
       // Show success toast
       setToast({ message: 'Details saved successfully!', type: 'success' });
 
-      // Redirect to customer explore page after brief moment
+      // Redirect to customer explore page after brief moment, replacing history
       setTimeout(() => {
-        navigate('/explore');
+        navigate('/explore', { replace: true });
       }, 1200);
     } catch (err) {
       console.error('Save details error:', err);
