@@ -1,0 +1,105 @@
+.store-card {
+  background-color: var(--color-white);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+  outline: none;
+}
+
+.store-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: #D1D5DB;
+}
+
+.store-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Carousel Media */
+.store-card__media {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  background-color: #F3F4F6;
+}
+
+.store-card__track {
+  display: flex;
+  height: 100%;
+  transition: transform 0.45s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.store-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+/* Indicator Dots */
+.store-card__dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 5px 10px;
+  background-color: rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-full);
+  z-index: 2;
+}
+
+.store-card__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.55);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background-color var(--transition-fast);
+}
+
+.store-card__dot.is-active {
+  background-color: var(--color-white);
+  transform: scale(1.25);
+}
+
+/* Content */
+.store-card__content {
+  padding: var(--space-md);
+}
+
+.store-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: 4px;
+}
+
+.store-card__name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-dark);
+  line-height: 1.3;
+}
+
+.store-card__distance {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-dark-muted);
+  white-space: nowrap;
+}
+
+.store-card__deals-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}

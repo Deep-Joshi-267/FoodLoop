@@ -1,0 +1,111 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Container } from '../components/common/Container/Container';
+import { Toast } from '../components/common/Toast/Toast';
+import { MOCK_STORES } from '../data/mockStores';
+import { APP_CONFIG } from '../config/appConfig';
+import './StoreDetails.css';
+
+export const StoreDetails = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [toast, setToast] = useState(null);
+
+  const store = MOCK_STORES.find((s) => s.id === id);
+
+  if (!store) {
+    return (
+      <main className="store-details-page">
+        <Container>
+          <div className="store-not-found">
+            <h2>Store not found</h2>
+            <button className="store-back-btn" onClick={() => navigate('/explore')}>
+              ← Back to Explore
+            </button>
+          </div>
+        </Container>
+      </main>
+    );
+  }
+
+  const handleReserve = (item) => {
+    setToast({
+      message: `Reserved "${item.name}" at ${APP_CONFIG.currency}${item.discountedPrice}!`,
+      type: 'success',
+    });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  return (
+    <main className="store-details-page">
+      {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+
+      <Container>
+        <div className="store-details-wrapper">
+          {/* Back button */}
+          <button
+            type="button"
+            className="store-back-btn"
+            onClick={() => navigate('/explore')}
+          >
+            ← Back to Explore
+          </button>
+
+          {/* Store Header */}
+          <div className="store-header-card">
+            <h1 className="store-header-name">{store.name}</h1>
+            <div className="store-header-meta">
+              <span>{store.distance} away</span>
+              <span>•</span>
+              <span>{store.items.length} active surplus {store.items.length === 1 ? 'item' : 'items'}</span>
+            </div>
+          </div>
+
+          {/* Surplus Menu List (Image 2 Style) */}
+          <div className="store-items-list">
+            {store.items.map((item) => (
+              <div key={item.id} className="menu-item-row">
+                {/* Left Side: Veg/Non-Veg, Name, Price, Description */}
+                <div className="menu-item-info">
+                  <div className={`veg-indicator ${item.isVeg ? 'is-veg' : 'is-non-veg'}`} title={item.isVeg ? 'Veg' : 'Non-Veg'}>
+                    <span className="veg-dot" />
+                  </div>
+
+                  <h3 className="menu-item-name">{item.name}</h3>
+
+                  <div className="menu-item-pricing">
+                    <span className="menu-item-discounted">
+                      {APP_CONFIG.currency}{item.discountedPrice}
+                    </span>
+                    <span className="menu-item-original">
+                      {APP_CONFIG.currency}{item.originalPrice}
+                    </span>
+                  </div>
+
+                  <p className="menu-item-desc">{item.description}</p>
+                </div>
+
+                {/* Right Side: Rounded Square Photo + Overlapping RESERVE Button */}
+                <div className="menu-item-media">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    className="menu-item-img"
+                    loading="lazy"
+                  />
+                  <button
+                    type="button"
+                    className="menu-item-reserve-btn"
+                    onClick={() => handleReserve(item)}
+                  >
+                    RESERVE
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Container>
+    </main>
+  );
+};

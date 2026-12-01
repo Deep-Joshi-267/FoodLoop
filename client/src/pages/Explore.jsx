@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Container } from '../components/common/Container/Container';
-import { MOCK_DEALS } from '../data/mockDeals';
-import { DealCard } from '../components/listings/DealCard/DealCard';
+import { MOCK_STORES } from '../data/mockStores';
+import { StoreCard } from '../components/listings/StoreCard/StoreCard';
 import './Explore.css';
 
 const FOOD_CATEGORIES = [
@@ -76,13 +76,12 @@ export const Explore = () => {
 
   const activeCategoryObj = FOOD_CATEGORIES.find((c) => c.id === selectedCategory);
 
-  const filteredDeals =
+  const filteredStores =
     selectedCategory === 'all'
-      ? MOCK_DEALS
-      : MOCK_DEALS.filter((deal) => {
-          const text = `${deal.itemName} ${deal.businessCategory} ${deal.description}`.toLowerCase();
-          return activeCategoryObj?.keywords.some((kw) => text.includes(kw));
-        });
+      ? MOCK_STORES
+      : MOCK_STORES.filter((store) =>
+          store.items.some((item) => item.category === selectedCategory)
+        );
 
   return (
     <main className="explore-page">
@@ -120,16 +119,16 @@ export const Explore = () => {
           </p>
         </div>
 
-        {/* Grid of Deals */}
-        {filteredDeals.length > 0 ? (
+        {/* Grid of Stores */}
+        {filteredStores.length > 0 ? (
           <div className="explore-deals-grid">
-            {filteredDeals.map((deal) => (
-              <DealCard key={deal.id} deal={deal} />
+            {filteredStores.map((store) => (
+              <StoreCard key={store.id} store={store} />
             ))}
           </div>
         ) : (
           <div className="explore-empty-state">
-            <p>No surplus deals available in <strong>{activeCategoryObj?.label}</strong> right now. Check back soon!</p>
+            <p>No kitchens with <strong>{activeCategoryObj?.label}</strong> surplus right now. Check back soon!</p>
           </div>
         )}
       </Container>

@@ -8,6 +8,7 @@ import { Home } from './pages/Home';
 import { EnterDetails } from './pages/EnterDetails';
 import { Information } from './pages/Information';
 import { Explore } from './pages/Explore';
+import { StoreDetails } from './pages/StoreDetails';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
@@ -36,6 +37,7 @@ export const App = () => {
             <Route path="/enter-details" element={<EnterDetails />} />
             <Route path="/information" element={<Information />} />
             <Route path="/explore" element={<Explore />} />
+            <Route path="/store/:id" element={<StoreDetails />} />
             <Route path="*" element={<HomeRoute />} />
           </Routes>
           <Footer />

@@ -1,0 +1,188 @@
+.store-details-page {
+  min-height: 85vh;
+  padding: var(--space-xl) 0 var(--space-4xl);
+  background-color: var(--color-white);
+}
+
+.store-details-wrapper {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.store-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--color-dark-muted);
+  margin-bottom: var(--space-lg);
+  padding: 6px 0;
+  transition: color var(--transition-fast);
+}
+
+.store-back-btn:hover {
+  color: var(--color-primary);
+}
+
+/* Store Header */
+.store-header-card {
+  padding-bottom: var(--space-lg);
+  border-bottom: 2px solid var(--color-border-subtle);
+  margin-bottom: var(--space-xl);
+}
+
+.store-header-name {
+  font-size: 1.85rem;
+  font-weight: 850;
+  color: var(--color-dark);
+  margin-bottom: 6px;
+  letter-spacing: -0.02em;
+}
+
+.store-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--color-dark-muted);
+  font-weight: 500;
+}
+
+/* Menu Item Row (Image 2 Style) */
+.store-items-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  padding: var(--space-xl) 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.menu-item-row:last-child {
+  border-bottom: none;
+}
+
+/* Left Info */
+.menu-item-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.veg-indicator {
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #0F8A65;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.veg-indicator.is-non-veg {
+  border-color: #E23744;
+}
+
+.veg-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #0F8A65;
+}
+
+.veg-indicator.is-non-veg .veg-dot {
+  background-color: #E23744;
+}
+
+.menu-item-name {
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-dark);
+  margin-bottom: 4px;
+  line-height: 1.3;
+}
+
+.menu-item-pricing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.menu-item-discounted {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+
+.menu-item-original {
+  font-size: 0.86rem;
+  color: var(--color-dark-muted);
+  text-decoration: line-through;
+}
+
+.menu-item-desc {
+  font-size: 0.88rem;
+  color: var(--color-dark-muted);
+  line-height: 1.45;
+  max-width: 460px;
+}
+
+/* Right Media + Overlapping RESERVE Button */
+.menu-item-media {
+  position: relative;
+  width: 136px;
+  flex-shrink: 0;
+  padding-bottom: 16px;
+}
+
+.menu-item-img {
+  width: 136px;
+  height: 136px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-subtle);
+  background-color: #F4F5F7;
+}
+
+.menu-item-reserve-btn {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 108px;
+  height: 36px;
+  background-color: var(--color-white);
+  color: var(--color-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: var(--shadow-md);
+  transition: all var(--transition-fast);
+}
+
+.menu-item-reserve-btn:hover {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border-color: var(--color-primary);
+}
+
+.menu-item-reserve-btn:active {
+  transform: translateX(-50%) scale(0.96);
+}
+
+.store-not-found {
+  text-align: center;
+  padding: 80px 20px;
+}
