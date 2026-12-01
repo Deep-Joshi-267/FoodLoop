@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { Toast } from '../components/common/Toast/Toast';
+import { CountdownTimer } from '../components/listings/CountdownTimer/CountdownTimer';
 import { MOCK_STORES } from '../data/mockStores';
 import { APP_CONFIG } from '../config/appConfig';
 import './StoreDetails.css';
@@ -83,10 +84,24 @@ export const StoreDetails = () => {
                   </div>
 
                   <p className="menu-item-desc">{item.description}</p>
+
+                  <div className="menu-item-meta-row">
+                    {item.pickupWindow && (
+                      <span className="menu-item-window">{item.pickupWindow}</span>
+                    )}
+                    {item.pickupDeadline && (
+                      <CountdownTimer deadlineIso={item.pickupDeadline} />
+                    )}
+                  </div>
                 </div>
 
                 {/* Right Side: Rounded Square Photo + Overlapping RESERVE Button */}
                 <div className="menu-item-media">
+                  {item.availableQuantity !== undefined && (
+                    <span className="menu-item-qty">
+                      {item.availableQuantity} left
+                    </span>
+                  )}
                   <img
                     src={item.image}
                     alt={item.name}

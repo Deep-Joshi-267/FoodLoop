@@ -1,3 +1,5 @@
+import { getFutureDeadline } from './mockDeals';
+
 export const MOCK_STORES = [
   {
     id: 'store-1',
@@ -15,6 +17,9 @@ export const MOCK_STORES = [
         description: 'Flaky, golden-brown French butter croissants baked fresh this morning.',
         originalPrice: 280,
         discountedPrice: 99,
+        availableQuantity: 3,
+        pickupWindow: 'Today, 8:30 PM - 9:30 PM',
+        pickupDeadline: getFutureDeadline(18),
         isVeg: true,
         category: 'desserts',
         image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=400&q=80',
@@ -25,6 +30,9 @@ export const MOCK_STORES = [
         description: 'Rich Belgian chocolate pastry paired with a warm glazed cinnamon roll.',
         originalPrice: 350,
         discountedPrice: 110,
+        availableQuantity: 5,
+        pickupWindow: 'Today, 9:00 PM - 10:00 PM',
+        pickupDeadline: getFutureDeadline(68),
         isVeg: true,
         category: 'desserts',
         image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80',
