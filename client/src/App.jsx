@@ -26,6 +26,15 @@ const HomeRoute = () => {
   return <Home />;
 };
 
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) return null;
+  if (!user) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+};
+
 export const App = () => {
   return (
     <AuthProvider>
@@ -34,10 +43,10 @@ export const App = () => {
           <Navbar />
           <Routes>
             <Route path="/" element={<HomeRoute />} />
-            <Route path="/enter-details" element={<EnterDetails />} />
-            <Route path="/information" element={<Information />} />
-            <Route path="/explore" element={<Explore />} />
-            <Route path="/store/:id" element={<StoreDetails />} />
+            <Route path="/enter-details" element={<ProtectedRoute><EnterDetails /></ProtectedRoute>} />
+            <Route path="/information" element={<ProtectedRoute><Information /></ProtectedRoute>} />
+            <Route path="/explore" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
+            <Route path="/store/:id" element={<ProtectedRoute><StoreDetails /></ProtectedRoute>} />
             <Route path="*" element={<HomeRoute />} />
           </Routes>
           <Footer />
