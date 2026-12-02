@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { Navbar } from './components/layout/Navbar/Navbar';
 import { Footer } from './components/layout/Footer/Footer';
 import { AuthModal } from './components/auth/AuthModal/AuthModal';
+import { PageLoader } from './components/common/PageLoader/PageLoader';
 import { Home } from './pages/Home';
 import { EnterDetails } from './pages/EnterDetails';
 import { Information } from './pages/Information';
@@ -12,7 +13,7 @@ import { StoreDetails } from './pages/StoreDetails';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <PageLoader />;
   if (user) {
     const role = profile?.role || user?.user_metadata?.role || 'customer';
     if (role === 'restaurant_owner') {
@@ -28,7 +29,7 @@ const HomeRoute = () => {
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return null;
+  if (loading) return <PageLoader />;
   if (!user) {
     return <Navigate to="/" replace />;
   }
