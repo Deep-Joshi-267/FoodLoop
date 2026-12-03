@@ -118,8 +118,8 @@ export const Navbar = () => {
             </span>
           </Link>
 
-          {/* Location Selector: Hidden when a customer is logged in */}
-          {!isCustomer && (
+          {/* Location Selector: Hidden when logged in */}
+          {!user && (
             <button className="navbar-location-blinkit" onClick={handleLocationClick} type="button">
               <div className="location-text-group">
                 <span className="location-title">Pickup at</span>
@@ -151,8 +151,8 @@ export const Navbar = () => {
 
         {/* Right Section */}
         <div className="navbar-right">
-          {/* "Partner with us" is removed when a customer is logged in */}
-          {!isCustomer && (
+          {/* "Partner with us" is hidden when logged in */}
+          {!user && (
             <button className="navbar-partner-btn" onClick={handlePartnerWithUsClick} type="button">
               Partner with us
             </button>
@@ -242,7 +242,7 @@ export const Navbar = () => {
 
       {/* Mobile Drawer */}
       <div className={`navbar-mobile-drawer ${isMobileMenuOpen ? 'is-open' : ''}`}>
-        {!isCustomer && (
+        {!user && (
           <button className="navbar-location-blinkit navbar-location-mobile" onClick={handleLocationClick}>
             <div className="location-text-group">
               <span className="location-title">Pickup location</span>
@@ -269,7 +269,7 @@ export const Navbar = () => {
           <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handleBrowseClick(); }}>
             Browse Deals
           </button>
-          {!isCustomer && (
+          {!user && (
             <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handlePartnerWithUsClick(); }}>
               Partner With Us
             </button>
