@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Container } from '../components/common/Container/Container';
@@ -17,14 +17,20 @@ export const Information = () => {
   const [address, setAddress] = useState('');
   const [imageFiles, setImageFiles] = useState([]);
   const [imagePreviews, setImagePreviews] = useState([]);
+  const [savedImages, setSavedImages] = useState([]);
+  const hasFetchedRef = useRef(false);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [toast, setToast] = useState(null);
 
-  // Pre-fill email & full_name (and any existing fields) from GET /api/auth/me
+  // Pre-fill email, full_name, and saved images once on load
   useEffect(() => {
+    if (hasFetchedRef.current) {
+      setLoading(false);
+      return;
+    }
     let isMounted = true;
 
     const fetchCurrentDetails = async () => {
@@ -34,14 +40,17 @@ export const Information = () => {
       }
 
       try {
-        const res = await fetch(`${BACKEND_URL}/api/auth/me`, {
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
-        });
+        const [meRes, imgRes] = await Promise.all([
+          fetch(`${BACKEND_URL}/api/auth/me`, {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }),
+          fetch(`${BACKEND_URL}/api/restaurant-images`, {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }),
+        ]);
 
-        if (res.ok) {
-          const data = await res.json();
+        if (meRes.ok) {
+          const data = await meRes.json();
           if (isMounted && data.user) {
             const dbName =
               data.user.full_name ||
@@ -52,6 +61,14 @@ export const Information = () => {
             setBusinessName(data.user.business_name || '');
             setPhone(data.user.phone || '');
             setAddress(data.user.address || '');
+            hasFetchedRef.current = true;
+          }
+        }
+
+        if (imgRes.ok) {
+          const imgData = await imgRes.json();
+          if (isMounted && Array.isArray(imgData.images)) {
+            setSavedImages(imgData.images);
           }
         }
       } catch (err) {
@@ -80,32 +97,76 @@ export const Information = () => {
     setErrorMsg('');
   };
 
+  const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+
   const handleImageChange = (e) => {
     const selected = Array.from(e.target.files || []);
+    e.target.value = '';
     if (selected.length === 0) return;
 
-    const combined = [...imageFiles, ...selected].slice(0, 4);
-    imagePreviews.forEach((url) => URL.revokeObjectURL(url));
+    const currentTotal = savedImages.length + imageFiles.length;
+    const remainingSlots = 4 - currentTotal;
+    if (remainingSlots <= 0) {
+      setErrorMsg('Maximum 4 images allowed. Remove an image first to add another.');
+      return;
+    }
 
-    setImageFiles(combined);
-    setImagePreviews(combined.map((file) => URL.createObjectURL(file)));
-    setErrorMsg('');
-    e.target.value = '';
+    const validNewFiles = [];
+    const errors = [];
+
+    for (const file of selected) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        errors.push(`"${file.name}" is not a supported format (use JPEG, JPG, PNG, or WebP).`);
+        continue;
+      }
+      if (file.size > MAX_FILE_SIZE) {
+        errors.push(`"${file.name}" exceeds the 5MB size limit.`);
+        continue;
+      }
+      const isDuplicate = imageFiles.some(
+        (f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+      );
+      if (isDuplicate) {
+        errors.push(`"${file.name}" is already selected.`);
+        continue;
+      }
+      if (validNewFiles.length < remainingSlots) {
+        validNewFiles.push(file);
+      }
+    }
+
+    if (validNewFiles.length > 0) {
+      const updatedFiles = [...imageFiles, ...validNewFiles];
+      imagePreviews.forEach((url) => URL.revokeObjectURL(url));
+      setImageFiles(updatedFiles);
+      setImagePreviews(updatedFiles.map((file) => URL.createObjectURL(file)));
+    }
+
+    setErrorMsg(errors.length > 0 ? errors[0] : '');
   };
 
-  const handleRemoveImage = (indexToRemove) => {
+  const handleRemoveSavedImage = (indexToRemove) => {
+    setSavedImages((prev) => prev.filter((_, i) => i !== indexToRemove));
+    setErrorMsg('');
+  };
+
+  const handleRemoveNewImage = (indexToRemove) => {
     URL.revokeObjectURL(imagePreviews[indexToRemove]);
     setImageFiles((prev) => prev.filter((_, i) => i !== indexToRemove));
     setImagePreviews((prev) => prev.filter((_, i) => i !== indexToRemove));
+    setErrorMsg('');
   };
+
+  const totalImagesCount = savedImages.length + imageFiles.length;
+  const hasValidImageCount = totalImagesCount >= 2 && totalImagesCount <= 4;
 
   const isFormComplete =
     fullName.trim().length > 0 &&
     businessName.trim().length > 0 &&
     /^\d{10}$/.test(phone) &&
     address.trim().length > 0 &&
-    imageFiles.length >= 2 &&
-    imageFiles.length <= 4;
+    hasValidImageCount;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -127,8 +188,8 @@ export const Information = () => {
       setErrorMsg('Please enter your business address.');
       return;
     }
-    if (imageFiles.length < 2 || imageFiles.length > 4) {
-      setErrorMsg('Please upload between 2 and 4 images of your food or kitchen.');
+    if (!hasValidImageCount) {
+      setErrorMsg('Please have between 2 and 4 images of your food or kitchen.');
       return;
     }
 
@@ -155,8 +216,9 @@ export const Information = () => {
         throw new Error(profileData.error || 'Failed to save partner details.');
       }
 
-      // 2. Upload images via POST /api/restaurant-images
+      // 2. Sync combined saved + new images via POST /api/restaurant-images
       const formData = new FormData();
+      formData.append('existingImageUrls', JSON.stringify(savedImages.map((img) => img.image_url)));
       imageFiles.forEach((file) => formData.append('images', file));
 
       const imgRes = await fetch(`${BACKEND_URL}/api/restaurant-images`, {
@@ -169,7 +231,7 @@ export const Information = () => {
 
       const imgData = await imgRes.json();
       if (!imgRes.ok) {
-        throw new Error(imgData.error || 'Failed to upload restaurant images.');
+        throw new Error(imgData.error || 'Failed to save restaurant images.');
       }
 
       if (setProfile) setProfile(profileData.user);
@@ -401,18 +463,60 @@ export const Information = () => {
 
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/jpg,image/png,image/webp"
                   multiple
                   onChange={handleImageChange}
-                  disabled={imageFiles.length >= 4}
+                  disabled={totalImagesCount >= 4}
                   style={{ fontSize: '0.88rem' }}
                 />
 
-                {imagePreviews.length > 0 && (
+                {totalImagesCount > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginTop: '8px' }}>
+                    {savedImages.map((img, idx) => (
+                      <div
+                        key={`saved-${img.id || idx}`}
+                        style={{
+                          position: 'relative',
+                          width: '88px',
+                          height: '88px',
+                          borderRadius: '8px',
+                          overflow: 'hidden',
+                          border: '1px solid #E8E8E8',
+                        }}
+                      >
+                        <img
+                          src={`${BACKEND_URL}${img.image_url}`}
+                          alt={`Saved ${idx + 1}`}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSavedImage(idx)}
+                          aria-label="Remove saved image"
+                          style={{
+                            position: 'absolute',
+                            top: '4px',
+                            right: '4px',
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            backgroundColor: 'rgba(0,0,0,0.65)',
+                            color: '#FFFFFF',
+                            fontSize: '14px',
+                            lineHeight: '1',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    ))}
+
                     {imagePreviews.map((src, idx) => (
                       <div
-                        key={idx}
+                        key={`new-${idx}`}
                         style={{
                           position: 'relative',
                           width: '88px',
@@ -429,8 +533,8 @@ export const Information = () => {
                         />
                         <button
                           type="button"
-                          onClick={() => handleRemoveImage(idx)}
-                          aria-label="Remove image"
+                          onClick={() => handleRemoveNewImage(idx)}
+                          aria-label="Remove new image"
                           style={{
                             position: 'absolute',
                             top: '4px',
@@ -454,8 +558,8 @@ export const Information = () => {
                   </div>
                 )}
 
-                <p style={{ fontSize: '0.78rem', color: imageFiles.length < 2 ? '#E23744' : '#696969' }}>
-                  {imageFiles.length} of 4 selected (minimum 2 required).
+                <p style={{ fontSize: '0.78rem', color: !hasValidImageCount ? '#E23744' : '#696969' }}>
+                  {totalImagesCount} of 4 selected (minimum 2 required). Supported: JPEG, JPG, PNG, WebP (max 5MB).
                 </p>
               </div>
 

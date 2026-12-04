@@ -1,6 +1,14 @@
 const db = require('../config/db');
 
 const restaurantImageModel = {
+  getByUserId: async (userId) => {
+    const res = await db.query(
+      'SELECT * FROM restaurant_images WHERE user_id = $1 ORDER BY display_order ASC',
+      [userId]
+    );
+    return res.rows;
+  },
+
   replaceUserImages: async (userId, imageUrls) => {
     const client = await db.pool.connect();
     try {

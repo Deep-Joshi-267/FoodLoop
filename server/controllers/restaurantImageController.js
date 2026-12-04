@@ -1,23 +1,52 @@
 const restaurantImageModel = require('../models/restaurantImageModel');
 
 const restaurantImageController = {
+  // GET /api/restaurant-images
+  getImages: async (req, res) => {
+    try {
+      const { sub: userId } = req.user;
+      const images = await restaurantImageModel.getByUserId(userId);
+      return res.status(200).json({ images });
+    } catch (error) {
+      console.error('Error fetching restaurant images:', error);
+      return res.status(500).json({
+        error: 'Failed to fetch restaurant images',
+        details: error.message,
+      });
+    }
+  },
+
   // POST /api/restaurant-images
   uploadImages: async (req, res) => {
     try {
       const { sub: userId } = req.user;
       const files = req.files || [];
 
-      if (files.length < 2 || files.length > 4) {
+      let existingUrls = [];
+      if (req.body.existingImageUrls) {
+        try {
+          const parsed = JSON.parse(req.body.existingImageUrls);
+          if (Array.isArray(parsed)) {
+            existingUrls = parsed.filter((u) => typeof u === 'string' && u.startsWith('/uploads/'));
+          }
+        } catch {
+          existingUrls = [];
+        }
+      }
+
+      const newUrls = files.map((file) => `/uploads/${file.filename}`);
+      const combinedUrls = [...existingUrls, ...newUrls];
+
+      if (combinedUrls.length < 2 || combinedUrls.length > 4) {
         return res.status(400).json({
-          error: 'Please upload between 2 and 4 images.',
+          error: 'Total restaurant images must be between 2 and 4.',
         });
       }
 
-      const imageUrls = files.map((file) => `/uploads/${file.filename}`);
-      const images = await restaurantImageModel.replaceUserImages(userId, imageUrls);
+      const images = await restaurantImageModel.replaceUserImages(userId, combinedUrls);
 
       return res.status(200).json({
-        message: 'Restaurant images uploaded successfully',
+        message: 'Restaurant images saved successfully',
         images,
       });
     } catch (error) {

@@ -7,6 +7,8 @@ const restaurantImageController = require('../controllers/restaurantImageControl
 
 const router = express.Router();
 
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
 const uploadDir = path.join(__dirname, '..', 'uploads');
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -25,20 +27,27 @@ const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB per image
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error('Unsupported image format. Only JPEG, JPG, PNG, and WebP are allowed.'));
     }
   },
 });
 
+const handleUpload = (req, res, next) => {
+  upload.array('images', 4)(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message || 'Image upload failed.' });
+    }
+    next();
+  });
+};
+
+// GET /api/restaurant-images
+router.get('/', verifySupabaseToken, restaurantImageController.getImages);
+
 // POST /api/restaurant-images
-router.post(
-  '/',
-  verifySupabaseToken,
-  upload.array('images', 4),
-  restaurantImageController.uploadImages
-);
+router.post('/', verifySupabaseToken, handleUpload, restaurantImageController.uploadImages);
 
 module.exports = router;
