@@ -76,7 +76,11 @@ export const AuthProvider = ({ children }) => {
         if (window.location.pathname === '/' || window.location.pathname === '') {
           const role = syncedUser?.role || 'customer';
           if (role === 'restaurant_owner') {
-            window.location.replace('/information');
+            if (syncedUser?.business_name && syncedUser?.phone && syncedUser?.address) {
+              window.location.replace('/setup');
+            } else {
+              window.location.replace('/information');
+            }
           } else if (syncedUser?.phone && syncedUser?.address) {
             window.location.replace('/explore');
           } else {

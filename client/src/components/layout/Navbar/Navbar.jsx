@@ -36,12 +36,13 @@ export const Navbar = () => {
   const isCustomer = user && (profile?.role === 'customer' || user?.user_metadata?.role === 'customer' || !profile?.role);
   const isRestaurantOwner = user && (profile?.role === 'restaurant_owner' || user?.user_metadata?.role === 'restaurant_owner');
   const hasCompletedDetails = Boolean(profile?.phone && profile?.address);
+  const hasCompletedPartnerDetails = Boolean(profile?.business_name && profile?.phone && profile?.address);
 
   // Smart logo destination
   const logoDestination = !user
     ? '/'
     : isRestaurantOwner
-    ? '/information'
+    ? (hasCompletedPartnerDetails ? '/setup' : '/information')
     : hasCompletedDetails
     ? '/explore'
     : '/enter-details';
@@ -186,6 +187,14 @@ export const Navbar = () => {
                     </div>
 
                     <div className="profile-dropdown-details">
+                      {isRestaurantOwner && (
+                        <div className="profile-detail-row">
+                          <span className="profile-detail-label">Business:</span>
+                          <span className="profile-detail-value">
+                            {profile?.business_name || 'Not added'}
+                          </span>
+                        </div>
+                      )}
                       <div className="profile-detail-row">
                         <span className="profile-detail-label">Phone:</span>
                         <span className="profile-detail-value">

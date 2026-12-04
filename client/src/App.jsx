@@ -10,6 +10,7 @@ import { EnterDetails } from './pages/EnterDetails';
 import { Information } from './pages/Information';
 import { Explore } from './pages/Explore';
 import { StoreDetails } from './pages/StoreDetails';
+import { Setup } from './pages/Setup';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
@@ -17,6 +18,9 @@ const HomeRoute = () => {
   if (user) {
     const role = profile?.role || user?.user_metadata?.role || 'customer';
     if (role === 'restaurant_owner') {
+      if (profile?.business_name && profile?.phone && profile?.address) {
+        return <Navigate to="/setup" replace />;
+      }
       return <Navigate to="/information" replace />;
     }
     if (profile?.phone && profile?.address) {
@@ -27,12 +31,27 @@ const HomeRoute = () => {
   return <Home />;
 };
 
-const ProtectedRoute = ({ children }) => {
-  const { user, loading } = useAuth();
+const ProtectedRoute = ({ children, allowedRole }) => {
+  const { user, profile, loading } = useAuth();
   if (loading) return <PageLoader />;
   if (!user) {
     return <Navigate to="/" replace />;
   }
+
+  const userRole = profile?.role || user?.user_metadata?.role || 'customer';
+  if (allowedRole && userRole !== allowedRole) {
+    if (userRole === 'restaurant_owner') {
+      if (profile?.business_name && profile?.phone && profile?.address) {
+        return <Navigate to="/setup" replace />;
+      }
+      return <Navigate to="/information" replace />;
+    }
+    if (profile?.phone && profile?.address) {
+      return <Navigate to="/explore" replace />;
+    }
+    return <Navigate to="/enter-details" replace />;
+  }
+
   return children;
 };
 
@@ -44,10 +63,46 @@ export const App = () => {
           <Navbar />
           <Routes>
             <Route path="/" element={<HomeRoute />} />
-            <Route path="/enter-details" element={<ProtectedRoute><EnterDetails /></ProtectedRoute>} />
-            <Route path="/information" element={<ProtectedRoute><Information /></ProtectedRoute>} />
-            <Route path="/explore" element={<ProtectedRoute><Explore /></ProtectedRoute>} />
-            <Route path="/store/:id" element={<ProtectedRoute><StoreDetails /></ProtectedRoute>} />
+            <Route
+              path="/enter-details"
+              element={
+                <ProtectedRoute allowedRole="customer">
+                  <EnterDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/explore"
+              element={
+                <ProtectedRoute allowedRole="customer">
+                  <Explore />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/store/:id"
+              element={
+                <ProtectedRoute allowedRole="customer">
+                  <StoreDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/information"
+              element={
+                <ProtectedRoute allowedRole="restaurant_owner">
+                  <Information />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/setup"
+              element={
+                <ProtectedRoute allowedRole="restaurant_owner">
+                  <Setup />
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={<HomeRoute />} />
           </Routes>
           <Footer />

@@ -13,18 +13,19 @@ const userModel = {
     return res.rows[0];
   },
 
-  // Update customer details (full_name, phone, address)
-  updateCustomerDetails: async ({ id, fullName, phone, address }) => {
+  // Update user details (full_name, phone, address, business_name)
+  updateCustomerDetails: async ({ id, fullName, phone, address, businessName }) => {
     const updateQuery = `
       UPDATE users
       SET full_name = COALESCE($2, full_name),
           phone = COALESCE($3, phone),
           address = COALESCE($4, address),
+          business_name = COALESCE($5, business_name),
           updated_at = now()
       WHERE id = $1
       RETURNING *;
     `;
-    const res = await db.query(updateQuery, [id, fullName, phone, address]);
+    const res = await db.query(updateQuery, [id, fullName, phone, address, businessName]);
     return res.rows[0];
   },
 

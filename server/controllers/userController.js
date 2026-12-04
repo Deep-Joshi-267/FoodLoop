@@ -5,7 +5,7 @@ const userController = {
   updateMe: async (req, res) => {
     try {
       const { sub: id } = req.user;
-      const { full_name, phone, address } = req.body;
+      const { full_name, phone, address, business_name } = req.body;
 
       // Validate phone if provided: must be 10 digits
       if (phone) {
@@ -20,6 +20,7 @@ const userController = {
         fullName: full_name !== undefined ? full_name.trim() : null,
         phone: phone !== undefined ? phone.trim() : null,
         address: address !== undefined ? address.trim() : null,
+        businessName: business_name !== undefined ? business_name.trim() : null,
       });
 
       if (!updatedUser) {
