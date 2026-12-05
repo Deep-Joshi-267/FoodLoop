@@ -137,12 +137,49 @@ const postedItemController = {
   getPublicPostedItems: async (req, res) => {
     try {
       const { category } = req.query;
-      const rows = await postedItemModel.findActivePublic(category);
+      const { items: rows, imagesByUser } = await postedItemModel.findActivePublic(category);
       const items = rows.map((row) => ({
         ...row,
         status: 'ACTIVE',
       }));
-      return res.status(200).json({ items });
+
+      // Group items by restaurant (user_id) for StoreCard & StoreDetails
+      const storesMap = {};
+      for (const row of rows) {
+        if (!storesMap[row.user_id]) {
+          const showcaseImages = imagesByUser[row.user_id] || [];
+          storesMap[row.user_id] = {
+            id: row.user_id,
+            name: row.business_name || 'Local Kitchen',
+            distance: row.address || 'Nearby',
+            showcaseImages: showcaseImages.length > 0 ? showcaseImages : [row.image_url],
+            items: [],
+          };
+        }
+
+        const start = new Date(row.pickup_start);
+        const end = new Date(row.pickup_end);
+        const timeOpts = { hour: 'numeric', minute: '2-digit', hour12: true };
+        const pickupWindow = `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}, ${start.toLocaleTimeString('en-IN', timeOpts)} - ${end.toLocaleTimeString('en-IN', timeOpts)}`;
+
+        storesMap[row.user_id].items.push({
+          id: row.id,
+          name: row.name,
+          description: row.description,
+          discountedPrice: Number(row.price),
+          availableQuantity: row.available_quantity,
+          pickupWindow,
+          pickupDeadline: row.pickup_end,
+          isVeg: row.is_veg,
+          category: row.category,
+          image: row.image_url,
+        });
+      }
+
+      return res.status(200).json({
+        items,
+        stores: Object.values(storesMap),
+      });
     } catch (error) {
       console.error('Error fetching public posted items:', error);
       return res.status(500).json({ error: 'Failed to fetch items', details: error.message });

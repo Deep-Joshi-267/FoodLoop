@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { Toast } from '../components/common/Toast/Toast';
@@ -7,12 +7,64 @@ import { MOCK_STORES } from '../data/mockStores';
 import { APP_CONFIG } from '../config/appConfig';
 import './StoreDetails.css';
 
+const BACKEND_URL = 'http://localhost:5000';
+
 export const StoreDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [toast, setToast] = useState(null);
+  const [liveStore, setLiveStore] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const store = MOCK_STORES.find((s) => s.id === id);
+  const mockStore = MOCK_STORES.find((s) => s.id === id);
+
+  useEffect(() => {
+    if (mockStore) return;
+    let isMounted = true;
+    setLoading(true);
+
+    const fetchLiveStore = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/posted-items`);
+        if (res.ok) {
+          const data = await res.json();
+          const found = (data.stores || []).find((s) => String(s.id) === String(id));
+          if (isMounted && found) {
+            setLiveStore({
+              ...found,
+              items: found.items.map((item) => ({
+                ...item,
+                image: item.image.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`,
+              })),
+            });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch store details:', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    fetchLiveStore();
+    return () => {
+      isMounted = false;
+    };
+  }, [id, mockStore]);
+
+  const store = mockStore || liveStore;
+
+  if (loading) {
+    return (
+      <main className="store-details-page">
+        <Container>
+          <div className="store-not-found">
+            <p>Loading store details...</p>
+          </div>
+        </Container>
+      </main>
+    );
+  }
 
   if (!store) {
     return (
@@ -78,9 +130,11 @@ export const StoreDetails = () => {
                     <span className="menu-item-discounted">
                       {APP_CONFIG.currency}{item.discountedPrice}
                     </span>
-                    <span className="menu-item-original">
-                      {APP_CONFIG.currency}{item.originalPrice}
-                    </span>
+                    {item.originalPrice !== undefined && (
+                      <span className="menu-item-original">
+                        {APP_CONFIG.currency}{item.originalPrice}
+                      </span>
+                    )}
                   </div>
 
                   <p className="menu-item-desc">{item.description}</p>

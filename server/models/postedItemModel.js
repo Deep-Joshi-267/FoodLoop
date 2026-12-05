@@ -63,23 +63,49 @@ const postedItemModel = {
 
   findActivePublic: async (category) => {
     const baseWhere = `
-      WHERE is_deactivated = false
-        AND pickup_end > now()
-        AND available_quantity > 0
+      WHERE p.is_deactivated = false
+        AND p.pickup_end > now()
+        AND p.available_quantity > 0
     `;
 
+    const selectSql = `
+      SELECT p.*, u.business_name, u.address
+      FROM posted_items p
+      JOIN users u ON u.id = p.user_id
+    `;
+
+    let itemsRes;
     if (!category || category === 'All') {
-      const res = await db.query(
-        `SELECT * FROM posted_items ${baseWhere} ORDER BY created_at DESC`
+      itemsRes = await db.query(
+        `${selectSql} ${baseWhere} ORDER BY p.created_at DESC`
       );
-      return res.rows;
+    } else {
+      itemsRes = await db.query(
+        `${selectSql} ${baseWhere} AND p.category = $1 ORDER BY p.created_at DESC`,
+        [category]
+      );
     }
 
-    const res = await db.query(
-      `SELECT * FROM posted_items ${baseWhere} AND category = $1 ORDER BY created_at DESC`,
-      [category]
+    const items = itemsRes.rows;
+    if (items.length === 0) {
+      return { items: [], imagesByUser: {} };
+    }
+
+    const userIds = [...new Set(items.map((item) => item.user_id))];
+    const imgsRes = await db.query(
+      `SELECT user_id, image_url FROM restaurant_images
+       WHERE user_id = ANY($1::uuid[])
+       ORDER BY display_order ASC`,
+      [userIds]
     );
-    return res.rows;
+
+    const imagesByUser = {};
+    for (const row of imgsRes.rows) {
+      if (!imagesByUser[row.user_id]) imagesByUser[row.user_id] = [];
+      imagesByUser[row.user_id].push(row.image_url);
+    }
+
+    return { items, imagesByUser };
   },
 };
 

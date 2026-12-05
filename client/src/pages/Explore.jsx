@@ -4,6 +4,20 @@ import { MOCK_STORES } from '../data/mockStores';
 import { StoreCard } from '../components/listings/StoreCard/StoreCard';
 import './Explore.css';
 
+const BACKEND_URL = 'http://localhost:5000';
+
+const CATEGORY_MAP = {
+  all: 'All',
+  desserts: 'Dessert',
+  'ice-cream': 'Ice Cream',
+  burger: 'Burger',
+  fries: 'Fries',
+  sandwich: 'Sandwich',
+  pizza: 'Pizza',
+  'cold-coffee': 'Cold Coffee',
+  paratha: 'Paratha',
+};
+
 const FOOD_CATEGORIES = [
   {
     id: 'all',
@@ -63,6 +77,7 @@ const FOOD_CATEGORIES = [
 
 export const Explore = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [liveStores, setLiveStores] = useState([]);
 
   // Prevent authenticated customers from navigating back to Home.jsx or EnterDetails.jsx via Chrome Back button
   useEffect(() => {
@@ -74,13 +89,50 @@ export const Explore = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // Fetch live posted stores from backend
+  useEffect(() => {
+    let isMounted = true;
+    const fetchLiveStores = async () => {
+      try {
+        const res = await fetch(`${BACKEND_URL}/api/posted-items`);
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && Array.isArray(data.stores)) {
+            const formatted = data.stores.map((store) => ({
+              ...store,
+              showcaseImages: store.showcaseImages.map((img) =>
+                img.startsWith('http') ? img : `${BACKEND_URL}${img}`
+              ),
+              items: store.items.map((item) => ({
+                ...item,
+                image: item.image.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`,
+              })),
+            }));
+            setLiveStores(formatted);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch live stores:', err);
+      }
+    };
+    fetchLiveStores();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const activeCategoryObj = FOOD_CATEGORIES.find((c) => c.id === selectedCategory);
+  const allStores = [...liveStores, ...MOCK_STORES];
 
   const filteredStores =
     selectedCategory === 'all'
-      ? MOCK_STORES
-      : MOCK_STORES.filter((store) =>
-          store.items.some((item) => item.category === selectedCategory)
+      ? allStores
+      : allStores.filter((store) =>
+          store.items.some(
+            (item) =>
+              item.category === selectedCategory ||
+              item.category === CATEGORY_MAP[selectedCategory]
+          )
         );
 
   return (
