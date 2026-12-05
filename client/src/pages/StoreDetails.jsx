@@ -114,9 +114,11 @@ export const StoreDetails = () => {
             </div>
           </div>
 
-          {/* Surplus Menu List (Image 2 Style) */}
+          {/* Surplus Menu List (Image 2 Style, sorted by soonest ending) */}
           <div className="store-items-list">
-            {store.items.map((item) => (
+            {[...store.items]
+              .sort((a, b) => new Date(a.pickupDeadline).getTime() - new Date(b.pickupDeadline).getTime())
+              .map((item) => (
               <div key={item.id} className="menu-item-row">
                 {/* Left Side: Veg/Non-Veg, Name, Price, Description */}
                 <div className="menu-item-info">
