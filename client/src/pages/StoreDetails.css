@@ -31,11 +31,20 @@
   background-color: var(--color-primary-light);
 }
 
+/* White Card Container */
+.store-content-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-sm);
+}
+
 /* Store Header */
 .store-header-card {
   padding-bottom: var(--space-lg);
   border-bottom: 2px solid #D1D5DB;
-  margin-bottom: var(--space-xl);
+  margin-bottom: var(--space-md);
 }
 
 .store-header-name {

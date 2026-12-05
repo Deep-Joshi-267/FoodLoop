@@ -104,76 +104,79 @@ export const StoreDetails = () => {
             ← Back to Explore
           </button>
 
-          {/* Store Header */}
-          <div className="store-header-card">
-            <h1 className="store-header-name">{store.name}</h1>
-            <div className="store-header-meta">
-              <span>{store.distance} away</span>
-              <span>•</span>
-              <span>{store.items.length} active surplus {store.items.length === 1 ? 'item' : 'items'}</span>
+          {/* White Card Container */}
+          <div className="store-content-card">
+            {/* Store Header */}
+            <div className="store-header-card">
+              <h1 className="store-header-name">{store.name}</h1>
+              <div className="store-header-meta">
+                <span>{store.distance} away</span>
+                <span>•</span>
+                <span>{store.items.length} active surplus {store.items.length === 1 ? 'item' : 'items'}</span>
+              </div>
             </div>
-          </div>
 
-          {/* Surplus Menu List (Image 2 Style, sorted by soonest ending) */}
-          <div className="store-items-list">
-            {[...store.items]
-              .sort((a, b) => new Date(a.pickupDeadline).getTime() - new Date(b.pickupDeadline).getTime())
-              .map((item) => (
-              <div key={item.id} className="menu-item-row">
-                {/* Left Side: Veg/Non-Veg, Name, Price, Description */}
-                <div className="menu-item-info">
-                  <div className={`veg-indicator ${item.isVeg ? 'is-veg' : 'is-non-veg'}`} title={item.isVeg ? 'Veg' : 'Non-Veg'}>
-                    <span className="veg-dot" />
+            {/* Surplus Menu List (Image 2 Style, sorted by soonest ending) */}
+            <div className="store-items-list">
+              {[...store.items]
+                .sort((a, b) => new Date(a.pickupDeadline).getTime() - new Date(b.pickupDeadline).getTime())
+                .map((item) => (
+                <div key={item.id} className="menu-item-row">
+                  {/* Left Side: Veg/Non-Veg, Name, Price, Description */}
+                  <div className="menu-item-info">
+                    <div className={`veg-indicator ${item.isVeg ? 'is-veg' : 'is-non-veg'}`} title={item.isVeg ? 'Veg' : 'Non-Veg'}>
+                      <span className="veg-dot" />
+                    </div>
+
+                    <h3 className="menu-item-name">{item.name}</h3>
+
+                    <div className="menu-item-pricing">
+                      <span className="menu-item-discounted">
+                        {APP_CONFIG.currency}{item.discountedPrice}
+                      </span>
+                      {item.originalPrice !== undefined && (
+                        <span className="menu-item-original">
+                          {APP_CONFIG.currency}{item.originalPrice}
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="menu-item-desc">{item.description}</p>
+
+                    <div className="menu-item-meta-row">
+                      {item.pickupWindow && (
+                        <span className="menu-item-window">{item.pickupWindow}</span>
+                      )}
+                      {item.pickupDeadline && (
+                        <CountdownTimer deadlineIso={item.pickupDeadline} />
+                      )}
+                    </div>
                   </div>
 
-                  <h3 className="menu-item-name">{item.name}</h3>
-
-                  <div className="menu-item-pricing">
-                    <span className="menu-item-discounted">
-                      {APP_CONFIG.currency}{item.discountedPrice}
-                    </span>
-                    {item.originalPrice !== undefined && (
-                      <span className="menu-item-original">
-                        {APP_CONFIG.currency}{item.originalPrice}
+                  {/* Right Side: Rounded Square Photo + Overlapping RESERVE Button */}
+                  <div className="menu-item-media">
+                    {item.availableQuantity !== undefined && (
+                      <span className="menu-item-qty">
+                        {item.availableQuantity} left
                       </span>
                     )}
-                  </div>
-
-                  <p className="menu-item-desc">{item.description}</p>
-
-                  <div className="menu-item-meta-row">
-                    {item.pickupWindow && (
-                      <span className="menu-item-window">{item.pickupWindow}</span>
-                    )}
-                    {item.pickupDeadline && (
-                      <CountdownTimer deadlineIso={item.pickupDeadline} />
-                    )}
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="menu-item-img"
+                      loading="lazy"
+                    />
+                    <button
+                      type="button"
+                      className="menu-item-reserve-btn"
+                      onClick={() => handleReserve(item)}
+                    >
+                      RESERVE
+                    </button>
                   </div>
                 </div>
-
-                {/* Right Side: Rounded Square Photo + Overlapping RESERVE Button */}
-                <div className="menu-item-media">
-                  {item.availableQuantity !== undefined && (
-                    <span className="menu-item-qty">
-                      {item.availableQuantity} left
-                    </span>
-                  )}
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="menu-item-img"
-                    loading="lazy"
-                  />
-                  <button
-                    type="button"
-                    className="menu-item-reserve-btn"
-                    onClick={() => handleReserve(item)}
-                  >
-                    RESERVE
-                  </button>
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </Container>
