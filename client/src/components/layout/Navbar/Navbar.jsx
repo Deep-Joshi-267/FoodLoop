@@ -161,6 +161,23 @@ export const Navbar = () => {
 
           {user ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+              {/* Order History Icon (Customer only) */}
+              {isCustomer && (
+                <button
+                  type="button"
+                  className="navbar-history-btn"
+                  onClick={() => navigate('/order-history')}
+                  title="Order History"
+                  aria-label="Order History"
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                    <path d="M3 3v5h5" />
+                    <path d="M12 7v5l4 2" />
+                  </svg>
+                </button>
+              )}
+
               {/* Profile Avatar with Dropdown (DiceBear Glyphs) */}
               <div className="navbar-profile-wrapper" ref={dropdownRef}>
                 <button
@@ -278,6 +295,17 @@ export const Navbar = () => {
           <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handleBrowseClick(); }}>
             Browse Deals
           </button>
+          {isCustomer && (
+            <button
+              className="mobile-link"
+              onClick={() => {
+                setIsMobileMenuOpen(false);
+                navigate('/order-history');
+              }}
+            >
+              Order History
+            </button>
+          )}
           {!user && (
             <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handlePartnerWithUsClick(); }}>
               Partner With Us
