@@ -14,8 +14,8 @@ const ALLOWED_CATEGORIES = [
 
 const computeStatus = (item) => {
   if (item.is_deactivated) return 'DEACTIVATED';
-  if (new Date(item.pickup_end).getTime() < Date.now()) return 'EXPIRED';
   if (Number(item.available_quantity) === 0) return 'SOLD OUT';
+  if (new Date(item.pickup_end).getTime() < Date.now()) return 'EXPIRED';
   return 'ACTIVE';
 };
 
