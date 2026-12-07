@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Container } from '../components/common/Container/Container';
+import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
 import { MOCK_STORES } from '../data/mockStores';
 import { StoreCard } from '../components/listings/StoreCard/StoreCard';
 import './Explore.css';
@@ -137,6 +138,7 @@ export const Explore = () => {
 
   return (
     <main className="explore-page">
+      <FloatingCart />
       {/* Horizontal Category Strip */}
       <div className="category-strip-wrapper">
         <Container>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 import { Navbar } from './components/layout/Navbar/Navbar';
 import { Footer } from './components/layout/Footer/Footer';
 import { AuthModal } from './components/auth/AuthModal/AuthModal';
@@ -11,6 +12,7 @@ import { Information } from './pages/Information';
 import { Explore } from './pages/Explore';
 import { StoreDetails } from './pages/StoreDetails';
 import { Setup } from './pages/Setup';
+import { PlaceOrder } from './pages/PlaceOrder';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
@@ -58,57 +60,67 @@ const ProtectedRoute = ({ children, allowedRole }) => {
 export const App = () => {
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <div className="app-root">
-          <Navbar />
-          <Routes>
-            <Route path="/" element={<HomeRoute />} />
-            <Route
-              path="/enter-details"
-              element={
-                <ProtectedRoute allowedRole="customer">
-                  <EnterDetails />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/explore"
-              element={
-                <ProtectedRoute allowedRole="customer">
-                  <Explore />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/store/:id"
-              element={
-                <ProtectedRoute allowedRole="customer">
-                  <StoreDetails />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/information"
-              element={
-                <ProtectedRoute allowedRole="restaurant_owner">
-                  <Information />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/setup"
-              element={
-                <ProtectedRoute allowedRole="restaurant_owner">
-                  <Setup />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="*" element={<HomeRoute />} />
-          </Routes>
-          <Footer />
-          <AuthModal />
-        </div>
-      </BrowserRouter>
+      <CartProvider>
+        <BrowserRouter>
+          <div className="app-root">
+            <Navbar />
+            <Routes>
+              <Route path="/" element={<HomeRoute />} />
+              <Route
+                path="/enter-details"
+                element={
+                  <ProtectedRoute allowedRole="customer">
+                    <EnterDetails />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/explore"
+                element={
+                  <ProtectedRoute allowedRole="customer">
+                    <Explore />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/store/:id"
+                element={
+                  <ProtectedRoute allowedRole="customer">
+                    <StoreDetails />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/place-order"
+                element={
+                  <ProtectedRoute allowedRole="customer">
+                    <PlaceOrder />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/information"
+                element={
+                  <ProtectedRoute allowedRole="restaurant_owner">
+                    <Information />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/setup"
+                element={
+                  <ProtectedRoute allowedRole="restaurant_owner">
+                    <Setup />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<HomeRoute />} />
+            </Routes>
+            <Footer />
+            <AuthModal />
+          </div>
+        </BrowserRouter>
+      </CartProvider>
     </AuthProvider>
   );
 };
