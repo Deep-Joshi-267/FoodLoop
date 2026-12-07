@@ -119,6 +119,158 @@ const orderModel = {
       client.release();
     }
   },
+
+  findByCustomerId: async (customerId) => {
+    const ordersRes = await db.query(
+      `SELECT
+         co.id,
+         co.order_code,
+         co.restaurant_id,
+         co.total_price,
+         co.status,
+         co.created_at,
+         u.business_name AS restaurant_name,
+         (
+           SELECT ri.image_url
+           FROM restaurant_images ri
+           WHERE ri.user_id = co.restaurant_id
+           ORDER BY ri.display_order ASC
+           LIMIT 1
+         ) AS restaurant_image
+       FROM customer_orders co
+       JOIN users u ON u.id = co.restaurant_id
+       WHERE co.customer_id = $1
+       ORDER BY co.created_at DESC;`,
+      [customerId]
+    );
+
+    const orders = ordersRes.rows;
+    if (orders.length === 0) return [];
+
+    const orderIds = orders.map((o) => o.id);
+    const itemsRes = await db.query(
+      `SELECT
+         oi.order_id,
+         oi.posted_item_id,
+         oi.item_name,
+         oi.price_per_unit,
+         oi.is_veg,
+         oi.quantity,
+         oi.line_total,
+         pi.pickup_end
+       FROM order_items oi
+       JOIN posted_items pi ON pi.id = oi.posted_item_id
+       WHERE oi.order_id = ANY($1::int[])
+       ORDER BY oi.id ASC;`,
+      [orderIds]
+    );
+
+    const itemsByOrder = {};
+    for (const row of itemsRes.rows) {
+      if (!itemsByOrder[row.order_id]) itemsByOrder[row.order_id] = [];
+      itemsByOrder[row.order_id].push(row);
+    }
+
+    const nowMs = Date.now();
+    return orders.map((order) => {
+      const orderItems = itemsByOrder[order.id] || [];
+      const allPickupWindowsValid =
+        orderItems.length > 0 &&
+        orderItems.every((it) => new Date(it.pickup_end).getTime() > nowMs);
+
+      const canCancel = order.status === 'active' && allPickupWindowsValid;
+
+      return {
+        id: order.id,
+        order_code: order.order_code,
+        restaurant_name: order.restaurant_name || 'Local Kitchen',
+        restaurant_image: order.restaurant_image || null,
+        created_at: order.created_at,
+        status: order.status,
+        total_price: Number(order.total_price),
+        can_cancel: canCancel,
+        items: orderItems.map((it) => ({
+          name: it.item_name,
+          quantity: it.quantity,
+          is_veg: it.is_veg,
+          price_per_unit: Number(it.price_per_unit),
+        })),
+      };
+    });
+  },
+
+  cancelOrder: async ({ orderId, customerId }) => {
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const orderRes = await client.query(
+        'SELECT * FROM customer_orders WHERE id = $1 FOR UPDATE;',
+        [orderId]
+      );
+      const order = orderRes.rows[0];
+
+      if (!order) {
+        const err = new Error('Order not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+      if (order.customer_id !== customerId) {
+        const err = new Error('You do not have permission to cancel this order.');
+        err.statusCode = 403;
+        throw err;
+      }
+      if (order.status === 'cancelled') {
+        const err = new Error('This order is already cancelled.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const itemsRes = await client.query(
+        `SELECT oi.posted_item_id, oi.quantity, pi.pickup_end
+         FROM order_items oi
+         JOIN posted_items pi ON pi.id = oi.posted_item_id
+         WHERE oi.order_id = $1;`,
+        [orderId]
+      );
+
+      const nowMs = Date.now();
+      const hasExpiredItem = itemsRes.rows.some(
+        (it) => new Date(it.pickup_end).getTime() <= nowMs
+      );
+      if (hasExpiredItem) {
+        const err = new Error('Cannot cancel order because the pickup window has already passed.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      for (const item of itemsRes.rows) {
+        await client.query(
+          `UPDATE posted_items
+           SET available_quantity = available_quantity + $1,
+               updated_at = now()
+           WHERE id = $2;`,
+          [item.quantity, item.posted_item_id]
+        );
+      }
+
+      await client.query(
+        `UPDATE customer_orders
+         SET status = 'cancelled',
+             cancelled_at = now()
+         WHERE id = $1;`,
+        [orderId]
+      );
+
+      await client.query('COMMIT');
+      return { id: orderId, status: 'cancelled', can_cancel: false };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
 };
 
 module.exports = orderModel;

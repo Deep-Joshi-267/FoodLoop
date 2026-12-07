@@ -39,6 +39,42 @@ const orderController = {
       });
     }
   },
+
+  // GET /api/orders/mine
+  getMyOrders: async (req, res) => {
+    try {
+      const customerId = req.user.sub;
+      const orders = await orderModel.findByCustomerId(customerId);
+      return res.status(200).json({ orders });
+    } catch (error) {
+      console.error('Error fetching order history:', error);
+      return res.status(500).json({ error: 'Failed to fetch order history' });
+    }
+  },
+
+  // PATCH /api/orders/:id/cancel
+  cancelOrder: async (req, res) => {
+    try {
+      const customerId = req.user.sub;
+      const orderId = parseInt(req.params.id, 10);
+
+      if (Number.isNaN(orderId)) {
+        return res.status(400).json({ error: 'Invalid order ID.' });
+      }
+
+      const result = await orderModel.cancelOrder({ orderId, customerId });
+      return res.status(200).json({
+        message: 'Order cancelled successfully',
+        order: result,
+      });
+    } catch (error) {
+      console.error('Error cancelling order:', error.message);
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        error: error.message || 'Failed to cancel order',
+      });
+    }
+  },
 };
 
 module.exports = orderController;

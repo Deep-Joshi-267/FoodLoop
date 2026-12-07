@@ -13,6 +13,7 @@ import { Explore } from './pages/Explore';
 import { StoreDetails } from './pages/StoreDetails';
 import { Setup } from './pages/Setup';
 import { PlaceOrder } from './pages/PlaceOrder';
+import { OrderHistory } from './pages/OrderHistory';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
@@ -95,6 +96,14 @@ export const App = () => {
                 element={
                   <ProtectedRoute allowedRole="customer">
                     <PlaceOrder />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/order-history"
+                element={
+                  <ProtectedRoute allowedRole="customer">
+                    <OrderHistory />
                   </ProtectedRoute>
                 }
               />
