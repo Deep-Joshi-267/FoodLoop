@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { Toast } from '../components/common/Toast/Toast';
+import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
 import { CountdownTimer } from '../components/listings/CountdownTimer/CountdownTimer';
+import { useCart } from '../context/CartContext';
 import { MOCK_STORES } from '../data/mockStores';
 import { APP_CONFIG } from '../config/appConfig';
 import './StoreDetails.css';
@@ -15,6 +17,7 @@ export const StoreDetails = () => {
   const [toast, setToast] = useState(null);
   const [liveStore, setLiveStore] = useState(null);
   const [loading, setLoading] = useState(false);
+  const { cart, addItem, updateQuantity } = useCart();
 
   const mockStore = MOCK_STORES.find((s) => s.id === id);
 
@@ -82,16 +85,24 @@ export const StoreDetails = () => {
   }
 
   const handleReserve = (item) => {
-    setToast({
-      message: `Reserved "${item.name}" at ${APP_CONFIG.currency}${item.discountedPrice}!`,
-      type: 'success',
+    const result = addItem(store.id, {
+      postedItemId: item.id,
+      name: item.name,
+      price: item.discountedPrice,
+      isVeg: item.isVeg,
+      maxQuantity: item.availableQuantity ?? 1,
+      imageUrl: item.image,
     });
-    setTimeout(() => setToast(null), 3000);
+
+    if (!result.ok) {
+      setToast({ message: result.error, type: 'error' });
+    }
   };
 
   return (
     <main className="store-details-page">
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
+      <FloatingCart />
 
       <Container>
         <div className="store-details-wrapper">
@@ -153,7 +164,7 @@ export const StoreDetails = () => {
                     </div>
                   </div>
 
-                  {/* Right Side: Rounded Square Photo + Overlapping RESERVE Button */}
+                  {/* Right Side: Rounded Square Photo + Overlapping RESERVE / Stepper */}
                   <div className="menu-item-media">
                     {item.availableQuantity !== undefined && (
                       <span className="menu-item-qty">
@@ -166,13 +177,48 @@ export const StoreDetails = () => {
                       className="menu-item-img"
                       loading="lazy"
                     />
-                    <button
-                      type="button"
-                      className="menu-item-reserve-btn"
-                      onClick={() => handleReserve(item)}
-                    >
-                      RESERVE
-                    </button>
+                    {(() => {
+                      const cartItem =
+                        cart.restaurantId === store.id
+                          ? cart.items.find((i) => i.postedItemId === item.id)
+                          : null;
+                      const maxQty = item.availableQuantity ?? 1;
+
+                      if (cartItem) {
+                        return (
+                          <div className="menu-item-stepper">
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              onClick={() => updateQuantity(item.id, cartItem.quantity - 1)}
+                              aria-label="Decrease quantity"
+                            >
+                              −
+                            </button>
+                            <span className="stepper-qty">{cartItem.quantity}</span>
+                            <button
+                              type="button"
+                              className="stepper-btn"
+                              disabled={cartItem.quantity >= maxQty}
+                              onClick={() => updateQuantity(item.id, cartItem.quantity + 1)}
+                              aria-label="Increase quantity"
+                            >
+                              +
+                            </button>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          className="menu-item-reserve-btn"
+                          onClick={() => handleReserve(item)}
+                        >
+                          RESERVE
+                        </button>
+                      );
+                    })()}
                   </div>
                 </div>
               ))}
