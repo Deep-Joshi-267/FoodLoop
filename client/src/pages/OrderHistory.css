@@ -1,0 +1,243 @@
+.order-history-page {
+  min-height: 85vh;
+  padding: var(--space-2xl) 0 var(--space-4xl);
+  background-color: var(--color-bg-warm);
+}
+
+.order-history-wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.order-history-top {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xl);
+}
+
+.oh-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-heading);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-dark);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  transition: all var(--transition-fast);
+}
+
+.oh-back-btn:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+}
+
+.order-history-title {
+  font-size: 1.75rem;
+  font-weight: 850;
+  color: var(--color-dark);
+}
+
+.oh-empty-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3xl) var(--space-xl);
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+
+.oh-empty-card h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.oh-empty-card p {
+  color: var(--color-dark-muted);
+  font-size: 0.92rem;
+  margin-bottom: var(--space-lg);
+}
+
+/* Order Cards List */
+.order-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.oh-card {
+  background-color: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.oh-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-border-subtle);
+  margin-bottom: var(--space-md);
+}
+
+.oh-restaurant-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.oh-restaurant-img {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+
+.oh-restaurant-name {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--color-dark);
+  margin-bottom: 2px;
+}
+
+.oh-order-code {
+  font-family: monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+}
+
+/* Status Dot */
+.oh-status-badge {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+}
+
+.oh-status-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.oh-status-dot.is-active {
+  background-color: #1E824C;
+  box-shadow: 0 0 0 3px rgba(30, 130, 76, 0.16);
+}
+
+.oh-status-dot.is-cancelled {
+  background-color: #E23744;
+  box-shadow: 0 0 0 3px rgba(226, 55, 68, 0.16);
+}
+
+/* Items */
+.oh-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.oh-item-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.oh-veg-indicator {
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid #0F8A65;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.oh-veg-indicator.is-non-veg {
+  border-color: #E23744;
+}
+
+.oh-veg-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: #0F8A65;
+}
+
+.oh-veg-indicator.is-non-veg .oh-veg-dot {
+  background-color: #E23744;
+}
+
+.oh-item-text {
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--color-dark);
+}
+
+/* Dashed Divider */
+.oh-dashed-divider {
+  border-bottom: 1px dashed #CBD5E1;
+  margin: var(--space-md) 0;
+}
+
+/* Footer */
+.oh-card-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.oh-date {
+  font-size: 0.84rem;
+  color: var(--color-dark-muted);
+}
+
+.oh-meta-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.oh-total-price {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--color-dark);
+}
+
+/* Cancel Modal */
+.oh-cancel-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.oh-cancel-modal-msg {
+  font-size: 0.95rem;
+  color: var(--color-dark-muted);
+  line-height: 1.5;
+}
+
+.oh-cancel-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+}
