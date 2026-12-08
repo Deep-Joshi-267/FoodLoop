@@ -90,7 +90,7 @@ export const Explore = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Fetch live posted stores from backend
+  // Fetch live posted stores from backend on mount & when tab/window regains focus
   useEffect(() => {
     let isMounted = true;
     const fetchLiveStores = async () => {
@@ -116,9 +116,21 @@ export const Explore = () => {
         console.error('Failed to fetch live stores:', err);
       }
     };
+
     fetchLiveStores();
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchLiveStores();
+      }
+    };
+
+    window.addEventListener('focus', fetchLiveStores);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       isMounted = false;
+      window.removeEventListener('focus', fetchLiveStores);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, []);
 

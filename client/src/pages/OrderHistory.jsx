@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { Button } from '../components/common/Button/Button';
@@ -31,32 +31,73 @@ export const OrderHistory = () => {
   const [cancelling, setCancelling] = useState(false);
   const [toast, setToast] = useState(null);
 
+  const fetchOrders = useCallback(async () => {
+    if (!session?.access_token) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/orders/mine`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOrders(data.orders || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch order history:', err);
+    } finally {
+      setLoading(false);
+    }
+  }, [session?.access_token]);
+
   useEffect(() => {
-    let isMounted = true;
-    const fetchOrders = async () => {
-      if (!session?.access_token) {
-        setLoading(false);
-        return;
-      }
-      try {
-        const res = await fetch(`${BACKEND_URL}/api/orders/mine`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (isMounted) setOrders(data.orders || []);
-        }
-      } catch (err) {
-        console.error('Failed to fetch order history:', err);
-      } finally {
-        if (isMounted) setLoading(false);
-      }
-    };
     fetchOrders();
-    return () => {
-      isMounted = false;
+  }, [fetchOrders]);
+
+  // Scoped polling: every 6s only while tab is visible AND at least one order is still cancellable/active
+  const hasPendingOrders = orders.some((o) => o.can_cancel);
+
+  useEffect(() => {
+    if (!hasPendingOrders || !session?.access_token) return;
+
+    let intervalId = null;
+
+    const startPolling = () => {
+      if (intervalId) return;
+      intervalId = setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          fetchOrders();
+        }
+      }, 6000);
     };
-  }, [session]);
+
+    const stopPolling = () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchOrders();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    if (document.visibilityState === 'visible') {
+      startPolling();
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      stopPolling();
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [hasPendingOrders, session?.access_token, fetchOrders]);
 
   const handleConfirmCancel = async () => {
     if (!cancelTarget) return;
