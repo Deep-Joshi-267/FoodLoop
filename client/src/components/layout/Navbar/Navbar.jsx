@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Style, Avatar } from '@dicebear/core';
 import definition from '@dicebear/styles/glyphs.json';
 import { Container } from '../../common/Container/Container';
@@ -19,6 +19,7 @@ export const Navbar = () => {
   const { user, profile, signOut } = useAuth();
   const { requireAuth } = useRequireAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const dropdownRef = useRef(null);
 
   // Close profile dropdown when clicking outside
@@ -135,20 +136,43 @@ export const Navbar = () => {
           )}
         </div>
 
-        {/* Center: Clean Search Bar */}
-        <form className="navbar-search-clean" onSubmit={handleSearchSubmit}>
-          <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
-            <circle cx="9" cy="9" r="6" />
-            <path d="M13.5 13.5L18 18" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search for surplus bakery, meals, or nearby restaurants"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
+        {/* Center: Clean Search Bar (hidden for restaurant owners) OR Merchant Nav (post-onboarding) */}
+        {!isRestaurantOwner ? (
+          <form className="navbar-search-clean" onSubmit={handleSearchSubmit}>
+            <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
+              <circle cx="9" cy="9" r="6" />
+              <path d="M13.5 13.5L18 18" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search for surplus bakery, meals, or nearby restaurants"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </form>
+        ) : location.pathname !== '/information' ? (
+          <nav className="navbar-merchant-nav" aria-label="Merchant Navigation">
+            <Link
+              to="/analytics"
+              className={`merchant-nav-link ${location.pathname === '/analytics' ? 'is-active' : ''}`}
+            >
+              Analytics
+            </Link>
+            <Link
+              to="/setup"
+              className={`merchant-nav-link ${location.pathname === '/setup' ? 'is-active' : ''}`}
+            >
+              Items
+            </Link>
+            <Link
+              to="/ai-agent"
+              className={`merchant-nav-link ${location.pathname === '/ai-agent' ? 'is-active' : ''}`}
+            >
+              AI Agent
+            </Link>
+          </nav>
+        ) : null}
 
         {/* Right Section */}
         <div className="navbar-right">
@@ -277,24 +301,41 @@ export const Navbar = () => {
           </button>
         )}
 
-        <form className="navbar-search-clean mobile-search" onSubmit={handleSearchSubmit}>
-          <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
-            <circle cx="9" cy="9" r="6" />
-            <path d="M13.5 13.5L18 18" strokeLinecap="round" />
-          </svg>
-          <input
-            type="text"
-            className="search-input"
-            placeholder="Search surplus items..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
+        {!isRestaurantOwner && (
+          <form className="navbar-search-clean mobile-search" onSubmit={handleSearchSubmit}>
+            <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
+              <circle cx="9" cy="9" r="6" />
+              <path d="M13.5 13.5L18 18" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search surplus items..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </form>
+        )}
 
         <div className="mobile-links">
-          <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handleBrowseClick(); }}>
-            Browse Deals
-          </button>
+          {!isRestaurantOwner && (
+            <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handleBrowseClick(); }}>
+              Browse Deals
+            </button>
+          )}
+          {isRestaurantOwner && location.pathname !== '/information' && (
+            <>
+              <Link to="/analytics" className="mobile-link" onClick={() => setIsMobileMenuOpen(false)}>
+                Analytics
+              </Link>
+              <Link to="/setup" className="mobile-link" onClick={() => setIsMobileMenuOpen(false)}>
+                Items
+              </Link>
+              <Link to="/ai-agent" className="mobile-link" onClick={() => setIsMobileMenuOpen(false)}>
+                AI Agent
+              </Link>
+            </>
+          )}
           {isCustomer && (
             <button
               className="mobile-link"

@@ -14,6 +14,8 @@ import { StoreDetails } from './pages/StoreDetails';
 import { Setup } from './pages/Setup';
 import { PlaceOrder } from './pages/PlaceOrder';
 import { OrderHistory } from './pages/OrderHistory';
+import { Analytics } from './pages/Analytics';
+import { AiAgent } from './pages/AiAgent';
 
 const HomeRoute = () => {
   const { user, profile, loading } = useAuth();
@@ -120,6 +122,22 @@ export const App = () => {
                 element={
                   <ProtectedRoute allowedRole="restaurant_owner">
                     <Setup />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/analytics"
+                element={
+                  <ProtectedRoute allowedRole="restaurant_owner">
+                    <Analytics />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/ai-agent"
+                element={
+                  <ProtectedRoute allowedRole="restaurant_owner">
+                    <AiAgent />
                   </ProtectedRoute>
                 }
               />
