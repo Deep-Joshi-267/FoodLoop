@@ -271,6 +271,149 @@ const orderModel = {
       client.release();
     }
   },
+
+  findByRestaurantId: async (restaurantId) => {
+    const ordersRes = await db.query(
+      `SELECT
+         co.id,
+         co.order_code,
+         co.total_price,
+         co.status,
+         co.created_at,
+         u.full_name AS customer_name,
+         u.phone AS customer_phone
+       FROM customer_orders co
+       JOIN users u ON u.id = co.customer_id
+       WHERE co.restaurant_id = $1
+       ORDER BY co.created_at DESC;`,
+      [restaurantId]
+    );
+
+    const orders = ordersRes.rows;
+    if (orders.length === 0) return [];
+
+    const orderIds = orders.map((o) => o.id);
+    const itemsRes = await db.query(
+      `SELECT
+         oi.order_id,
+         oi.item_name,
+         oi.price_per_unit,
+         oi.quantity,
+         pi.pickup_end
+       FROM order_items oi
+       JOIN posted_items pi ON pi.id = oi.posted_item_id
+       WHERE oi.order_id = ANY($1::int[])
+       ORDER BY oi.id ASC;`,
+      [orderIds]
+    );
+
+    const itemsByOrder = {};
+    for (const row of itemsRes.rows) {
+      if (!itemsByOrder[row.order_id]) itemsByOrder[row.order_id] = [];
+      itemsByOrder[row.order_id].push(row);
+    }
+
+    const nowMs = Date.now();
+    return orders.map((order) => {
+      const orderItems = itemsByOrder[order.id] || [];
+      const minPickupEndMs =
+        orderItems.length > 0
+          ? Math.min(...orderItems.map((it) => new Date(it.pickup_end).getTime()))
+          : 0;
+
+      let displayStatus = 'ACTIVE';
+      if (order.status === 'cancelled') {
+        displayStatus = 'CANCELLED';
+      } else if (order.status === 'fulfilled') {
+        displayStatus = 'FULFILLED';
+      } else if (minPickupEndMs < nowMs) {
+        displayStatus = 'EXPIRED';
+      }
+
+      const canFulfill = order.status === 'active' && minPickupEndMs > nowMs;
+
+      return {
+        id: order.id,
+        order_code: order.order_code,
+        customer_name: order.customer_name || 'Customer',
+        customer_phone: order.customer_phone || 'N/A',
+        total_price: Number(order.total_price),
+        created_at: order.created_at,
+        status: displayStatus,
+        can_fulfill: canFulfill,
+        items: orderItems.map((it) => ({
+          name: it.item_name,
+          quantity: it.quantity,
+          price_per_unit: Number(it.price_per_unit),
+        })),
+      };
+    });
+  },
+
+  fulfillOrder: async ({ orderId, restaurantId }) => {
+    const client = await db.pool.connect();
+    try {
+      await client.query('BEGIN');
+
+      const orderRes = await client.query(
+        'SELECT * FROM customer_orders WHERE id = $1 FOR UPDATE;',
+        [orderId]
+      );
+      const order = orderRes.rows[0];
+
+      if (!order) {
+        const err = new Error('Order not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+      if (order.restaurant_id !== restaurantId) {
+        const err = new Error('You do not have permission to fulfill this order.');
+        err.statusCode = 403;
+        throw err;
+      }
+      if (order.status !== 'active') {
+        const err = new Error(`Cannot fulfill order with status "${order.status}".`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      const itemsRes = await client.query(
+        `SELECT pi.pickup_end
+         FROM order_items oi
+         JOIN posted_items pi ON pi.id = oi.posted_item_id
+         WHERE oi.order_id = $1;`,
+        [orderId]
+      );
+
+      const nowMs = Date.now();
+      const minPickupEndMs =
+        itemsRes.rows.length > 0
+          ? Math.min(...itemsRes.rows.map((it) => new Date(it.pickup_end).getTime()))
+          : 0;
+
+      if (minPickupEndMs <= nowMs) {
+        const err = new Error('Cannot fulfill order because the pickup window has already passed.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      await client.query(
+        `UPDATE customer_orders
+         SET status = 'fulfilled',
+             fulfilled_at = now()
+         WHERE id = $1;`,
+        [orderId]
+      );
+
+      await client.query('COMMIT');
+      return { id: orderId, status: 'FULFILLED', can_fulfill: false };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  },
 };
 
 module.exports = orderModel;

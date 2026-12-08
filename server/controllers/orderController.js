@@ -75,6 +75,42 @@ const orderController = {
       });
     }
   },
+
+  // GET /api/orders/received (restaurant_owner only)
+  getReceivedOrders: async (req, res) => {
+    try {
+      const restaurantId = req.user.sub;
+      const orders = await orderModel.findByRestaurantId(restaurantId);
+      return res.status(200).json({ orders });
+    } catch (error) {
+      console.error('Error fetching received orders:', error);
+      return res.status(500).json({ error: 'Failed to fetch received orders' });
+    }
+  },
+
+  // PATCH /api/orders/:id/fulfill (restaurant_owner only)
+  fulfillOrder: async (req, res) => {
+    try {
+      const restaurantId = req.user.sub;
+      const orderId = parseInt(req.params.id, 10);
+
+      if (Number.isNaN(orderId)) {
+        return res.status(400).json({ error: 'Invalid order ID.' });
+      }
+
+      const result = await orderModel.fulfillOrder({ orderId, restaurantId });
+      return res.status(200).json({
+        message: 'Order fulfilled successfully',
+        order: result,
+      });
+    } catch (error) {
+      console.error('Error fulfilling order:', error.message);
+      const status = error.statusCode || 500;
+      return res.status(status).json({
+        error: error.message || 'Failed to fulfill order',
+      });
+    }
+  },
 };
 
 module.exports = orderController;
