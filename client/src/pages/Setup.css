@@ -215,6 +215,55 @@
   color: #9B1C1C;
 }
 
+.status-badge--fulfilled {
+  background-color: #DBEAFE;
+  color: #1E40AF;
+}
+
+.reserved-items-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.84rem;
+}
+
+.reserved-item-line {
+  white-space: nowrap;
+}
+
+.reserved-code-pill {
+  font-family: monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+}
+
+.fulfill-tick-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-xs);
+  color: #1E824C;
+  background-color: #DEF7EC;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.fulfill-tick-btn:hover:not(:disabled) {
+  background-color: #1E824C;
+  color: var(--color-white);
+}
+
+.fulfill-tick-btn:disabled {
+  background-color: #F3F4F6;
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+
 .trash-action-btn {
   display: inline-flex;
   align-items: center;

@@ -50,26 +50,64 @@ const getStatusClass = (status) => {
     case 'SOLD OUT':
       return 'status-badge--sold-out';
     case 'DEACTIVATED':
+    case 'CANCELLED':
       return 'status-badge--deactivated';
     case 'EXPIRED':
       return 'status-badge--expired';
+    case 'FULFILLED':
+      return 'status-badge--fulfilled';
     default:
       return '';
   }
 };
 
+const formatOrderDateTime = (isoString) => {
+  const d = new Date(isoString);
+  const datePart = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const timePart = d.toLocaleTimeString('en-IN', {
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return `${datePart}, ${timePart}`;
+};
+
+const getSearchableDateString = (isoString) => {
+  const d = new Date(isoString);
+  const now = new Date();
+  const isToday =
+    d.getDate() === now.getDate() &&
+    d.getMonth() === now.getMonth() &&
+    d.getFullYear() === now.getFullYear();
+  const formatted = formatOrderDateTime(isoString);
+  return isToday ? `today ${formatted}` : formatted;
+};
+
 export const Setup = () => {
-  const [activeTab, setActiveTab] = useState('post'); // 'post' | 'reserved'
+  const [activeTab, setActiveTab] = useState(() => {
+    return sessionStorage.getItem('foodloop_setup_tab') || 'post';
+  }); // 'post' | 'reserved'
   const [postView, setPostView] = useState('list'); // 'list' | 'form'
   const { profile, session } = useAuth();
 
-  // Page 1 state
+  useEffect(() => {
+    sessionStorage.setItem('foodloop_setup_tab', activeTab);
+  }, [activeTab]);
+
+  // Page 1 state (Post Items)
   const [items, setItems] = useState([]);
   const [loadingItems, setLoadingItems] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
+
+  // Reserved Items tab state
+  const [receivedOrders, setReceivedOrders] = useState([]);
+  const [loadingOrders, setLoadingOrders] = useState(true);
+  const [reservedSearchInput, setReservedSearchInput] = useState('');
+  const [debouncedReservedSearch, setDebouncedReservedSearch] = useState('');
+  const [fulfillingId, setFulfillingId] = useState(null);
 
   // Page 2 form state
   const [name, setName] = useState('');
@@ -97,7 +135,7 @@ export const Setup = () => {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // 300ms debounce for client-side search
+  // 300ms debounce for client-side search (Post Items & Reserved Items)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim().toLowerCase());
@@ -105,29 +143,64 @@ export const Setup = () => {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  // Fetch owner's posted items
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedReservedSearch(reservedSearchInput.trim().toLowerCase());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [reservedSearchInput]);
+
+  const fetchReceivedOrders = async () => {
+    if (!session?.access_token) return;
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/orders/received`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (res.ok) {
+        const ordersData = await res.json();
+        setReceivedOrders(ordersData.orders || []);
+      }
+    } catch (err) {
+      console.error('Failed to fetch received orders:', err);
+    }
+  };
+
+  // Fetch owner's posted items & received orders
   useEffect(() => {
     let isMounted = true;
-    const fetchMyItems = async () => {
+    const fetchOwnerData = async () => {
       if (!session?.access_token) {
         setLoadingItems(false);
+        setLoadingOrders(false);
         return;
       }
       try {
-        const res = await fetch(`${BACKEND_URL}/api/posted-items/mine`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
+        const [itemsRes, ordersRes] = await Promise.all([
+          fetch(`${BACKEND_URL}/api/posted-items/mine`, {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }),
+          fetch(`${BACKEND_URL}/api/orders/received`, {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+          }),
+        ]);
+        if (itemsRes.ok) {
+          const data = await itemsRes.json();
           if (isMounted) setItems(data.items || []);
         }
+        if (ordersRes.ok) {
+          const ordersData = await ordersRes.json();
+          if (isMounted) setReceivedOrders(ordersData.orders || []);
+        }
       } catch (err) {
-        console.error('Failed to fetch posted items:', err);
+        console.error('Failed to fetch owner data:', err);
       } finally {
-        if (isMounted) setLoadingItems(false);
+        if (isMounted) {
+          setLoadingItems(false);
+          setLoadingOrders(false);
+        }
       }
     };
-    fetchMyItems();
+    fetchOwnerData();
     return () => {
       isMounted = false;
     };
@@ -147,6 +220,44 @@ export const Setup = () => {
           item.status.toLowerCase().includes(debouncedSearch)
       )
     : items;
+
+  const filteredOrders = debouncedReservedSearch
+    ? receivedOrders.filter((ord) => {
+        const dateStr = getSearchableDateString(ord.created_at).toLowerCase();
+        return (
+          ord.customer_name.toLowerCase().includes(debouncedReservedSearch) ||
+          ord.status.toLowerCase().includes(debouncedReservedSearch) ||
+          ord.order_code.toLowerCase().includes(debouncedReservedSearch) ||
+          dateStr.includes(debouncedReservedSearch)
+        );
+      })
+    : receivedOrders;
+
+  const handleFulfillOrder = async (orderId) => {
+    setFulfillingId(orderId);
+    try {
+      const res = await fetch(`${BACKEND_URL}/api/orders/${orderId}/fulfill`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${session?.access_token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to fulfill order.');
+      }
+      setReceivedOrders((prev) =>
+        prev.map((ord) =>
+          ord.id === orderId
+            ? { ...ord, status: 'FULFILLED', can_fulfill: false }
+            : ord
+        )
+      );
+      setToast({ message: 'Order marked as fulfilled!', type: 'success' });
+    } catch (err) {
+      setToast({ message: err.message, type: 'error' });
+    } finally {
+      setFulfillingId(null);
+    }
+  };
 
   const handleDeactivateConfirm = async () => {
     if (!confirmTarget) return;
@@ -301,7 +412,10 @@ export const Setup = () => {
               role="tab"
               aria-selected={activeTab === 'reserved'}
               className={`setup-tab ${activeTab === 'reserved' ? 'is-active' : ''}`}
-              onClick={() => setActiveTab('reserved')}
+              onClick={() => {
+                setActiveTab('reserved');
+                fetchReceivedOrders();
+              }}
             >
               Reserved Items
             </button>
@@ -560,13 +674,100 @@ export const Setup = () => {
                 </div>
               )
             ) : (
-              /* Reserved Items Tab (Placeholder) */
-              <div className="setup-placeholder">
-                <h2>Reserved Items</h2>
-                <p>
-                  Customer reservations coming soon. You will be able to view incoming
-                  reservations and verify pickup codes here.
-                </p>
+              /* Reserved Items Tab */
+              <div className="post-list-view">
+                <div className="post-list-header">
+                  <div className="post-search-box">
+                    <svg className="post-search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
+                      <circle cx="9" cy="9" r="6" />
+                      <path d="M13.5 13.5L18 18" strokeLinecap="round" />
+                    </svg>
+                    <input
+                      type="text"
+                      className="post-search-input"
+                      placeholder="customer name, status, date, code"
+                      value={reservedSearchInput}
+                      onChange={(e) => setReservedSearchInput(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {loadingOrders ? (
+                  <div className="setup-placeholder">
+                    <p>Loading reservations...</p>
+                  </div>
+                ) : receivedOrders.length === 0 ? (
+                  <div className="setup-placeholder">
+                    <h2>No reservations yet.</h2>
+                    <p>Customer reservations for your posted items will appear here.</p>
+                  </div>
+                ) : filteredOrders.length === 0 ? (
+                  <div className="setup-placeholder">
+                    <p>No reservations match "{debouncedReservedSearch}".</p>
+                  </div>
+                ) : (
+                  <div className="post-table-scroll">
+                    <table className="post-items-table">
+                      <thead>
+                        <tr>
+                          <th>Customer Name</th>
+                          <th>Phone</th>
+                          <th>Items</th>
+                          <th>Total</th>
+                          <th>Code</th>
+                          <th>Date / Time</th>
+                          <th>Status</th>
+                          <th>Action</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredOrders.map((ord) => (
+                          <tr key={ord.id}>
+                            <td className="col-item-name">{ord.customer_name}</td>
+                            <td>{ord.customer_phone}</td>
+                            <td>
+                              <div className="reserved-items-cell">
+                                {ord.items.map((it, idx) => (
+                                  <div key={idx} className="reserved-item-line">
+                                    {it.quantity} × {it.name} ({APP_CONFIG.currency}{it.price_per_unit})
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="col-item-name">
+                              {APP_CONFIG.currency}{Number(ord.total_price).toFixed(2)}
+                            </td>
+                            <td>
+                              <span className="reserved-code-pill">{ord.order_code}</span>
+                            </td>
+                            <td className="col-time-period">
+                              {formatOrderDateTime(ord.created_at)}
+                            </td>
+                            <td>
+                              <span className={`status-badge ${getStatusClass(ord.status)}`}>
+                                {ord.status}
+                              </span>
+                            </td>
+                            <td>
+                              <button
+                                type="button"
+                                className="fulfill-tick-btn"
+                                disabled={!ord.can_fulfill || fulfillingId === ord.id}
+                                onClick={() => handleFulfillOrder(ord.id)}
+                                title={ord.can_fulfill ? 'Mark as Fulfilled' : 'Cannot fulfill'}
+                                aria-label={`Fulfill order ${ord.order_code}`}
+                              >
+                                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                                  <path d="M4 10.5l4 4 8-8" />
+                                </svg>
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             )}
           </div>
