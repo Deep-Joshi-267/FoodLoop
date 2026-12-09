@@ -122,6 +122,8 @@ export const Setup = () => {
   const [imagePreview, setImagePreview] = useState('');
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [generatingDesc, setGeneratingDesc] = useState(false);
+  const [descAiError, setDescAiError] = useState('');
 
   const [toast, setToast] = useState(null);
 
@@ -561,7 +563,61 @@ export const Setup = () => {
                     </div>
 
                     <div className="form-field">
-                      <label>Description *</label>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.35rem' }}>
+                        <label style={{ margin: 0 }}>Description *</label>
+                        <button
+                          type="button"
+                          title="Generate description with AI"
+                          disabled={generatingDesc}
+                          onClick={async () => {
+                            setDescAiError('');
+                            if (!name.trim()) {
+                              setDescAiError('Please enter an item name first.');
+                              return;
+                            }
+                            setGeneratingDesc(true);
+                            try {
+                              const res = await fetch(`${API_URL}/api/ai-agent/generate-description`, {
+                                method: 'POST',
+                                headers: {
+                                  'Content-Type': 'application/json',
+                                  Authorization: `Bearer ${session?.access_token}`,
+                                },
+                                body: JSON.stringify({ item_name: name.trim() }),
+                              });
+                              const data = await res.json();
+                              if (!res.ok) {
+                                setDescAiError(data.error || 'Could not generate description.');
+                                return;
+                              }
+                              setDescription(data.description || '');
+                            } catch {
+                              setDescAiError('Failed to generate description. Please try again.');
+                            } finally {
+                              setGeneratingDesc(false);
+                            }
+                          }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                            padding: '0.25rem 0.6rem',
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            color: '#e23744',
+                            background: '#fdebec',
+                            border: '1px solid #f7cfd2',
+                            borderRadius: '6px',
+                            cursor: generatingDesc ? 'not-allowed' : 'pointer',
+                            opacity: generatingDesc ? 0.65 : 1,
+                          }}
+                        >
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z" />
+                          </svg>
+                          {generatingDesc ? 'Generating...' : 'AI Generate'}
+                        </button>
+                      </div>
                       <textarea
                         rows={3}
                         required
@@ -569,6 +625,11 @@ export const Setup = () => {
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                       />
+                      {descAiError && (
+                        <p style={{ color: '#e23744', fontSize: '0.8rem', margin: '0.35rem 0 0' }}>
+                          {descAiError}
+                        </p>
+                      )}
                     </div>
 
                     <div className="form-row-3">
