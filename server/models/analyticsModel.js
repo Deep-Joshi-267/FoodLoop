@@ -131,13 +131,13 @@ const analyticsModel = {
       revenue: Number((revenueByDate[r.date_key] || 0).toFixed(2)),
     }));
 
-    // 4. Top 5 selling items (fulfilled orders only)
+    // 4. Top 5 selling items (fulfilled orders only, case-insensitive)
     const topItemsRes = await db.query(
-      `SELECT oi.item_name, SUM(oi.quantity)::int AS total_quantity
+      `SELECT MIN(oi.item_name) AS item_name, SUM(oi.quantity)::int AS total_quantity
        FROM order_items oi
        JOIN customer_orders co ON co.id = oi.order_id
        WHERE co.restaurant_id = $1 AND co.status = 'fulfilled'
-       GROUP BY oi.item_name
+       GROUP BY LOWER(TRIM(oi.item_name))
        ORDER BY total_quantity DESC
        LIMIT 5;`,
       [restaurantId]
