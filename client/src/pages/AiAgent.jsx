@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { useAuth } from '../context/AuthContext';
 import './AiAgent.css';
 
@@ -148,7 +149,11 @@ export function AiAgent() {
                   className={`ai-message-row ${msg.role === 'user' ? 'user' : 'model'}`}
                 >
                   <div className={`ai-message-bubble ${msg.role === 'user' ? 'user' : 'model'}`}>
-                    {msg.text}
+                    {msg.role === 'model' ? (
+                      <ReactMarkdown>{msg.text}</ReactMarkdown>
+                    ) : (
+                      msg.text
+                    )}
                   </div>
                 </div>
               ))

@@ -147,6 +147,29 @@
   color: #1c1c1c;
   border: 1px solid #ececec;
   border-bottom-left-radius: 4px;
+  white-space: normal;
+}
+
+.ai-message-bubble.model p {
+  margin: 0 0 0.5rem;
+}
+
+.ai-message-bubble.model p:last-child {
+  margin-bottom: 0;
+}
+
+.ai-message-bubble.model ul,
+.ai-message-bubble.model ol {
+  margin: 0.35rem 0 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.ai-message-bubble.model li {
+  margin-bottom: 0.25rem;
+}
+
+.ai-message-bubble.model li:last-child {
+  margin-bottom: 0;
 }
 
 .ai-typing {
