@@ -8,6 +8,7 @@ import { APP_CONFIG } from '../config/appConfig';
 import './Setup.css';
 
 const BACKEND_URL = 'http://localhost:5000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const CATEGORIES = [
   'Dessert',
   'Ice Cream',
@@ -591,7 +592,8 @@ export const Setup = () => {
                                 return;
                               }
                               setDescription(data.description || '');
-                            } catch {
+                            } catch (err) {
+                              console.error('AI generate description error:', err);
                               setDescAiError('Failed to generate description. Please try again.');
                             } finally {
                               setGeneratingDesc(false);

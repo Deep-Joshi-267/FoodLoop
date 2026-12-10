@@ -221,6 +221,7 @@ Given an item name:
 
       const text = (response.text || '').trim();
       if (!text) {
+        console.error('AI Agent generateDescription empty response:', JSON.stringify(response));
         return res.status(502).json({ error: 'Failed to generate description. Please try again.' });
       }
 
