@@ -73,7 +73,8 @@ const aiAgentController = {
            WHERE co.restaurant_id = $1
              AND (co.created_at AT TIME ZONE 'Asia/Kolkata') >= (now() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '30 days'
            GROUP BY co.id, u.full_name, u.phone
-           ORDER BY co.created_at DESC;`,
+           ORDER BY co.created_at DESC
+           LIMIT 200;`,
           [restaurantId]
         ),
       ]);
