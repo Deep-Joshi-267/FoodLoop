@@ -12,6 +12,19 @@ const getGeminiClient = () => {
 
 const getModelName = () => process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 
+const formatIST = (value) => {
+  if (!value) return null;
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(value));
+};
+
 const computeItemStatus = (row) => {
   if (row.is_deactivated) return 'DEACTIVATED';
   if (Number(row.available_quantity) === 0) return 'SOLD OUT';
@@ -33,7 +46,7 @@ const aiAgentController = {
       const [analytics, itemsRes, todayOrdersRes] = await Promise.all([
         AnalyticsModel.getRestaurantAnalytics(restaurantId),
         db.query(
-          `SELECT name, category, price, total_quantity, available_quantity, is_veg, pickup_start, pickup_end, is_deactivated
+          `SELECT name, category, price, total_quantity, available_quantity, is_veg, created_at, pickup_start, pickup_end, is_deactivated
            FROM posted_items
            WHERE user_id = $1
            ORDER BY created_at DESC
@@ -72,8 +85,9 @@ const aiAgentController = {
         total_quantity: item.total_quantity,
         available_quantity: item.available_quantity,
         is_veg: item.is_veg,
-        pickup_start: item.pickup_start,
-        pickup_end: item.pickup_end,
+        created_at: formatIST(item.created_at),
+        pickup_start: formatIST(item.pickup_start),
+        pickup_end: formatIST(item.pickup_end),
         status: computeItemStatus(item),
       }));
 
@@ -115,9 +129,21 @@ You MUST strictly follow these rules:
        - Action: You can then update your existing profile/business details (such as your business name) and save your changes.
        When answering how to sign out / log out:
        - Click the "Sign Out" button in the navbar.
-2. If the user asks about ANYTHING else (weather, general knowledge, coding help, math, other restaurants' data, personal opinions, or unrelated topics), politely refuse with a short message asking them to ask something relevant to their FoodLoop account instead.
-3. Never mention or answer about any other restaurant's data under any circumstance.
-4. Keep responses concise, helpful, and formatted cleanly. Currency is INR (₹).
+       When answering about FoodLoop's restaurant dashboard tabs or features:
+       - Analytics tab: Shows your restaurant's performance dashboard, including KPIs, revenue/order trends, and item/category breakdowns.
+       - Items tab: Where you manage your surplus food listings and customer orders across two sub-tabs: "Post Items" (create and manage listings) and "Reserved Items" (view and manage customer orders).
+       - AI Agent tab: Your AI assistant for querying your restaurant's own live FoodLoop data (sales, items, orders) and getting how-to help for using FoodLoop.
+       Scoping rules for tab/feature questions:
+       - If asked about all 3 tabs or all features: give a short definition of Analytics, Items (mentioning both "Post Items" and "Reserved Items" sub-tabs), and AI Agent.
+       - If asked about the Analytics tab specifically: give the short definition of the Analytics tab PLUS a short description of each metric/chart/breakdown field present in the "analytics" object of the RESTAURANT DATA SNAPSHOT below (derive the list directly from the keys in "analytics" so it always stays in sync).
+       - If asked about a specific Analytics metric: describe only that requested metric.
+       - If asked about the AI Agent tab specifically: give a short definition of what it is used for.
+2. If the user asks about ANYTHING else (weather, general knowledge, coding help, math, other restaurants' data, FoodLoop's own company-wide/platform-wide data such as "revenue of FoodLoop" or "FoodLoop's total sales", personal opinions, or unrelated topics), politely refuse with a short message asking them to ask something relevant to their FoodLoop account instead.
+   - If the user asks about a named restaurant (e.g., "sales of [Name]"), refuse with a helpful message such as: "I can only share your own restaurant's data. If you're asking about your own account, try asking about 'my restaurant' or 'my sales' instead of naming it."
+3. Never mention or answer about any other restaurant's data or FoodLoop's platform-wide data under any circumstance.
+4. When asked generally about orders fulfilled, orders cancelled, or orders expired with no timeframe specified, return both today's and monthly figures together (from the available fields in the snapshot) and mention that all-time/total figures are available if asked. When a specific timeframe is named (today, monthly, or all-time/total), return only that requested timeframe.
+5. All dates/times in the snapshot are in IST (Asia/Kolkata). When asked about "items posted on [date]", filter using 'created_at' (when the restaurant actually posted the item), NOT 'pickup_start'. Use 'pickup_start' and 'pickup_end' only for questions about an item's pickup window.
+6. Keep responses concise, helpful, and formatted cleanly. Currency is INR (₹).
 
 RESTAURANT DATA SNAPSHOT (ONLY THIS RESTAURANT):
 ${JSON.stringify(snapshot)}`;
