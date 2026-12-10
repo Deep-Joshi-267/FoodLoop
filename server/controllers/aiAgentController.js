@@ -43,7 +43,7 @@ const aiAgentController = {
       }
 
       // 1. Assemble pre-scoped snapshot for ONLY this restaurant
-      const [analytics, itemsRes, todayOrdersRes] = await Promise.all([
+      const [analytics, itemsRes, recentOrdersRes] = await Promise.all([
         AnalyticsModel.getRestaurantAnalytics(restaurantId),
         db.query(
           `SELECT name, category, price, total_quantity, available_quantity, is_veg, created_at, pickup_start, pickup_end, is_deactivated
@@ -56,6 +56,7 @@ const aiAgentController = {
         db.query(
           `SELECT co.order_code, co.status, co.total_price, co.created_at,
                   u.full_name AS customer_name,
+                  u.phone AS customer_phone,
                   COALESCE(
                     json_agg(
                       json_build_object(
@@ -70,10 +71,9 @@ const aiAgentController = {
            JOIN users u ON u.id = co.customer_id
            LEFT JOIN order_items oi ON oi.order_id = co.id
            WHERE co.restaurant_id = $1
-             AND (co.created_at AT TIME ZONE 'Asia/Kolkata')::date = (now() AT TIME ZONE 'Asia/Kolkata')::date
-           GROUP BY co.id, u.full_name
-           ORDER BY co.created_at DESC
-           LIMIT 50;`,
+             AND (co.created_at AT TIME ZONE 'Asia/Kolkata') >= (now() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '30 days'
+           GROUP BY co.id, u.full_name, u.phone
+           ORDER BY co.created_at DESC;`,
           [restaurantId]
         ),
       ]);
@@ -91,10 +91,15 @@ const aiAgentController = {
         status: computeItemStatus(item),
       }));
 
+      const recentOrders = recentOrdersRes.rows.map((order) => ({
+        ...order,
+        created_at: formatIST(order.created_at),
+      }));
+
       const snapshot = {
         analytics,
         posted_items: postedItems,
-        todays_received_orders: todayOrdersRes.rows,
+        recent_orders_last_30_days: recentOrders,
       };
 
       const systemInstruction = `You are FoodLoop AI Assistant for a restaurant owner on FoodLoop (a surplus-food marketplace).
@@ -150,18 +155,18 @@ ${JSON.stringify(snapshot)}`;
 
       const safeHistory = Array.isArray(history)
         ? history
-            .filter(
-              (turn) =>
-                turn &&
-                (turn.role === 'user' || turn.role === 'model') &&
-                typeof turn.text === 'string' &&
-                turn.text.trim()
-            )
-            .slice(-20)
-            .map((turn) => ({
-              role: turn.role,
-              parts: [{ text: turn.text }],
-            }))
+          .filter(
+            (turn) =>
+              turn &&
+              (turn.role === 'user' || turn.role === 'model') &&
+              typeof turn.text === 'string' &&
+              turn.text.trim()
+          )
+          .slice(-20)
+          .map((turn) => ({
+            role: turn.role,
+            parts: [{ text: turn.text }],
+          }))
         : [];
 
       const contents = [
