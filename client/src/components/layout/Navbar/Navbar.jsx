@@ -73,10 +73,18 @@ export const Navbar = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
+    const trimmed = searchQuery.trim();
     requireAuth(() => {
-      alert(`Searching for: ${searchQuery}`);
+      navigate(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : '/explore');
     }, 'Sign in to search surplus inventory across partner kitchens.');
+  };
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    if (location.pathname === '/explore') {
+      const trimmed = value.trim();
+      navigate(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : '/explore', { replace: true });
+    }
   };
 
   const handleBrowseClick = () => {
@@ -148,7 +156,7 @@ export const Navbar = () => {
               className="search-input"
               placeholder="Search for surplus bakery, meals, or nearby restaurants"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
             />
           </form>
         ) : location.pathname !== '/information' ? (
@@ -312,7 +320,7 @@ export const Navbar = () => {
               className="search-input"
               placeholder="Search surplus items..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
             />
           </form>
         )}
