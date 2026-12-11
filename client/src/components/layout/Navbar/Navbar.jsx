@@ -152,6 +152,7 @@ export const Navbar = () => {
   const userDashboardLink = isRestaurantOwner ? '/information' : '/enter-details';
 
   return (
+    <>
     <header className="navbar-header">
       <Container className="navbar-container">
         {/* Left: Professional Tech Logo & Location (Location hidden for logged-in customers) */}
@@ -408,22 +409,6 @@ export const Navbar = () => {
           </button>
         )}
 
-        {!isRestaurantOwner && (
-          <form className="navbar-search-clean mobile-search" onSubmit={handleSearchSubmit}>
-            <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
-              <circle cx="9" cy="9" r="6" />
-              <path d="M13.5 13.5L18 18" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              className="search-input"
-              placeholder="Search surplus items..."
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-            />
-          </form>
-        )}
-
         <div className="mobile-links">
           {!isRestaurantOwner && (
             <button className="mobile-link" onClick={() => { setIsMobileMenuOpen(false); handleBrowseClick(); }}>
@@ -498,5 +483,82 @@ export const Navbar = () => {
         )}
       </div>
     </header>
+
+    {!isRestaurantOwner && (
+      <div className="navbar-mobile-search-row">
+        <div className="navbar-search-wrapper navbar-search-wrapper--mobile">
+          <form className="navbar-search-clean" onSubmit={handleSearchSubmit}>
+            <svg className="search-icon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="#696969" strokeWidth="2">
+              <circle cx="9" cy="9" r="6" />
+              <path d="M13.5 13.5L18 18" strokeLinecap="round" />
+            </svg>
+            <input
+              type="text"
+              className="search-input"
+              placeholder="Search for surplus bakery, meals, or nearby restaurants"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              onFocus={() => {
+                if (searchQuery.trim() && suggestionsFetched) {
+                  setShowSuggestions(true);
+                }
+              }}
+            />
+          </form>
+
+          {showSuggestions && searchQuery.trim() && (
+            <div className="navbar-search-dropdown">
+              {suggestions.items.length === 0 && suggestions.restaurants.length === 0 ? (
+                <div className="search-dropdown-empty">
+                  No results found for &lsquo;{searchQuery.trim()}&rsquo;
+                </div>
+              ) : (
+                <>
+                  {suggestions.items.length > 0 && (
+                    <div className="search-dropdown-section">
+                      <div className="search-dropdown-label">Items</div>
+                      {suggestions.items.map((itemName) => (
+                        <button
+                          key={itemName}
+                          type="button"
+                          className="search-dropdown-item"
+                          onClick={() => {
+                            setSearchQuery(itemName);
+                            setShowSuggestions(false);
+                            navigate(`/explore?q=${encodeURIComponent(itemName)}`);
+                          }}
+                        >
+                          {itemName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {suggestions.restaurants.length > 0 && (
+                    <div className="search-dropdown-section">
+                      <div className="search-dropdown-label">Restaurants</div>
+                      {suggestions.restaurants.map((rest) => (
+                        <button
+                          key={rest.id}
+                          type="button"
+                          className="search-dropdown-item"
+                          onClick={() => {
+                            setSearchQuery(rest.name);
+                            setShowSuggestions(false);
+                            navigate(`/store/${rest.id}`);
+                          }}
+                        >
+                          {rest.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    )}
+    </>
   );
 };
