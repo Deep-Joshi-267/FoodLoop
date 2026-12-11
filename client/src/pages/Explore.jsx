@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
 import { MOCK_STORES } from '../data/mockStores';
@@ -78,6 +79,9 @@ const FOOD_CATEGORIES = [
 ];
 
 export const Explore = () => {
+  const location = useLocation();
+  const searchQuery = (new URLSearchParams(location.search).get('q') || '').trim().toLowerCase();
+
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [liveStores, setLiveStores] = useState([]);
 
@@ -143,16 +147,30 @@ export const Explore = () => {
   const activeCategoryObj = FOOD_CATEGORIES.find((c) => c.id === selectedCategory);
   const allStores = [...liveStores, ...MOCK_STORES];
 
-  const filteredStores =
-    selectedCategory === 'all'
-      ? allStores
-      : allStores.filter((store) =>
-          store.items.some(
-            (item) =>
-              item.category === selectedCategory ||
-              item.category === CATEGORY_MAP[selectedCategory]
-          )
-        );
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, selectedCategory]);
+
+  const filteredStores = allStores.filter((store) => {
+    const matchesCategory =
+      selectedCategory === 'all' ||
+      store.items.some(
+        (item) =>
+          item.category === selectedCategory ||
+          item.category === CATEGORY_MAP[selectedCategory]
+      );
+
+    if (!matchesCategory) return false;
+    if (!searchQuery) return true;
+
+    const matchesStoreName = store.name.toLowerCase().includes(searchQuery);
+    const matchesItem = store.items.some(
+      (item) =>
+        item.name.toLowerCase().includes(searchQuery) ||
+        item.category.toLowerCase().includes(searchQuery)
+    );
+    return matchesStoreName || matchesItem;
+  });
 
   return (
     <main className="explore-page">
