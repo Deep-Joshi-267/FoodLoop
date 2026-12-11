@@ -399,11 +399,15 @@ export const Analytics = () => {
 
                 <div className="chart-card">
                   <h3 className="chart-card-title">Top Selling Items (Fulfilled)</h3>
-                  <div className="chart-container">
+                  <div className="chart-container chart-container--scrollable">
                     {data.top_selling_items.length === 0 ? (
                       <div className="chart-no-data">No fulfilled items yet.</div>
                     ) : (
-                      <ResponsiveContainer width="100%" height={310}>
+                      <div
+                        className="chart-scroll-inner"
+                        style={{ '--bar-count': data.top_selling_items.length }}
+                      >
+                        <ResponsiveContainer width="100%" height={310}>
                         <BarChart data={data.top_selling_items} margin={{ bottom: 10 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
                           <XAxis
@@ -426,17 +430,22 @@ export const Analytics = () => {
                           />
                         </BarChart>
                       </ResponsiveContainer>
+                      </div>
                     )}
                   </div>
                 </div>
 
                 <div className="chart-card chart-card--full">
                   <h3 className="chart-card-title">Category Breakdown (Fulfilled)</h3>
-                  <div className="chart-container">
+                  <div className="chart-container chart-container--scrollable">
                     {data.category_breakdown.length === 0 ? (
                       <div className="chart-no-data">No fulfilled categories yet.</div>
                     ) : (
-                      <ResponsiveContainer width="100%" height={310}>
+                      <div
+                        className="chart-scroll-inner"
+                        style={{ '--bar-count': data.category_breakdown.length }}
+                      >
+                        <ResponsiveContainer width="100%" height={310}>
                         <BarChart data={data.category_breakdown} margin={{ bottom: 10 }}>
                           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F0F0F0" />
                           <XAxis
@@ -465,6 +474,7 @@ export const Analytics = () => {
                           </Bar>
                         </BarChart>
                       </ResponsiveContainer>
+                      </div>
                     )}
                   </div>
                 </div>
