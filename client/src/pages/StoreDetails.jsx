@@ -127,7 +127,7 @@ export const StoreDetails = () => {
             <div className="store-header-card">
               <h1 className="store-header-name">{store.name}</h1>
               <div className="store-header-meta">
-                <span>{store.distance} away</span>
+                <span>{store.distance}</span>
                 <span>•</span>
                 <span>{store.items.length} active surplus {store.items.length === 1 ? 'item' : 'items'}</span>
               </div>

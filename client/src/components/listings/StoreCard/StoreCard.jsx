@@ -72,7 +72,6 @@ export const StoreCard = ({ store }) => {
       <div className="store-card__content">
         <div className="store-card__header">
           <h3 className="store-card__name">{store.name}</h3>
-          <span className="store-card__distance">{store.distance}</span>
         </div>
         <p className="store-card__deals-count">
           {store.items.length} {store.items.length === 1 ? 'active surplus deal' : 'active surplus deals'}
