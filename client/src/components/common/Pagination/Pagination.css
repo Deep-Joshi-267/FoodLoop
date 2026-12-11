@@ -21,7 +21,7 @@
   transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-.fl-page-btn:hover:not(:disabled) {
+.fl-page-btn:hover:not(:disabled):not(.active) {
   border-color: var(--color-primary, #e23744);
   color: var(--color-primary, #e23744);
 }
