@@ -172,7 +172,7 @@ const orderModel = {
     }
 
     const nowMs = Date.now();
-    return orders.map((order) => {
+    const mappedOrders = orders.map((order) => {
       const orderItems = itemsByOrder[order.id] || [];
       const allPickupWindowsValid =
         orderItems.length > 0 &&
@@ -197,6 +197,8 @@ const orderModel = {
         })),
       };
     });
+
+    return { orders: mappedOrders, total };
   },
 
   cancelOrder: async ({ orderId, customerId }) => {
@@ -272,9 +274,14 @@ const orderModel = {
     }
   },
 
-  findByRestaurantId: async (restaurantId) => {
-    const ordersRes = await db.query(
-      `SELECT
+  findByRestaurantId: async (restaurantId, { limit, offset } = {}) => {
+    const countRes = await db.query(
+      'SELECT COUNT(*)::int AS total FROM customer_orders WHERE restaurant_id = $1',
+      [restaurantId]
+    );
+    const total = countRes.rows[0]?.total || 0;
+
+    const baseQuery = `SELECT
          co.id,
          co.order_code,
          co.total_price,
@@ -285,12 +292,15 @@ const orderModel = {
        FROM customer_orders co
        JOIN users u ON u.id = co.customer_id
        WHERE co.restaurant_id = $1
-       ORDER BY co.created_at DESC;`,
-      [restaurantId]
-    );
+       ORDER BY co.created_at DESC`;
+
+    const ordersRes =
+      limit !== undefined && offset !== undefined
+        ? await db.query(`${baseQuery} LIMIT $2 OFFSET $3;`, [restaurantId, limit, offset])
+        : await db.query(`${baseQuery};`, [restaurantId]);
 
     const orders = ordersRes.rows;
-    if (orders.length === 0) return [];
+    if (orders.length === 0) return { orders: [], total };
 
     const orderIds = orders.map((o) => o.id);
     const itemsRes = await db.query(
@@ -314,7 +324,7 @@ const orderModel = {
     }
 
     const nowMs = Date.now();
-    return orders.map((order) => {
+    const mappedOrders = orders.map((order) => {
       const orderItems = itemsByOrder[order.id] || [];
       const minPickupEndMs =
         orderItems.length > 0
@@ -348,6 +358,8 @@ const orderModel = {
         })),
       };
     });
+
+    return { orders: mappedOrders, total };
   },
 
   fulfillOrder: async ({ orderId, restaurantId }) => {

@@ -3,6 +3,7 @@ import { Container } from '../components/common/Container/Container';
 import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
 import { MOCK_STORES } from '../data/mockStores';
 import { StoreCard } from '../components/listings/StoreCard/StoreCard';
+import { Pagination } from '../components/common/Pagination/Pagination';
 import './Explore.css';
 
 const BACKEND_URL = 'http://localhost:5000';
@@ -91,11 +92,15 @@ export const Explore = () => {
   }, []);
 
   // Fetch live posted stores from backend on mount & when tab/window regains focus
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const EXPLORE_LIMIT = 15;
+
   useEffect(() => {
     let isMounted = true;
     const fetchLiveStores = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/posted-items`);
+        const res = await fetch(`${BACKEND_URL}/api/posted-items?page=${page}&limit=${EXPLORE_LIMIT}`);
         if (res.ok) {
           const data = await res.json();
           if (isMounted && Array.isArray(data.stores)) {
@@ -110,6 +115,7 @@ export const Explore = () => {
               })),
             }));
             setLiveStores(formatted);
+            setTotalItems(data.total || 0);
           }
         }
       } catch (err) {
@@ -187,11 +193,25 @@ export const Explore = () => {
 
         {/* Grid of Stores */}
         {filteredStores.length > 0 ? (
-          <div className="explore-deals-grid">
-            {filteredStores.map((store) => (
-              <StoreCard key={store.id} store={store} />
-            ))}
-          </div>
+          <>
+            <div className="explore-deals-grid">
+              {(totalItems > 0
+                ? filteredStores
+                : filteredStores.slice((page - 1) * EXPLORE_LIMIT, page * EXPLORE_LIMIT)
+              ).map((store) => (
+                <StoreCard key={store.id} store={store} />
+              ))}
+            </div>
+            <Pagination
+              page={page}
+              total={totalItems > 0 ? totalItems : filteredStores.length}
+              limit={EXPLORE_LIMIT}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </>
         ) : (
           <div className="explore-empty-state">
             <p>No kitchens with <strong>{activeCategoryObj?.label}</strong> surplus right now. Check back soon!</p>

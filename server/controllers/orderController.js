@@ -80,8 +80,12 @@ const orderController = {
   getReceivedOrders: async (req, res) => {
     try {
       const restaurantId = req.user.sub;
-      const orders = await orderModel.findByRestaurantId(restaurantId);
-      return res.status(200).json({ orders });
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
+      const offset = (page - 1) * limit;
+
+      const { orders, total } = await orderModel.findByRestaurantId(restaurantId, { limit, offset });
+      return res.status(200).json({ orders, total, page, limit });
     } catch (error) {
       console.error('Error fetching received orders:', error);
       return res.status(500).json({ error: 'Failed to fetch received orders' });

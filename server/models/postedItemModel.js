@@ -37,12 +37,26 @@ const postedItemModel = {
     return res.rows[0];
   },
 
-  findByUserId: async (userId) => {
+  findByUserId: async (userId, { limit, offset } = {}) => {
+    const countRes = await db.query(
+      'SELECT COUNT(*)::int AS total FROM posted_items WHERE user_id = $1',
+      [userId]
+    );
+    const total = countRes.rows[0]?.total || 0;
+
+    if (limit !== undefined && offset !== undefined) {
+      const res = await db.query(
+        'SELECT * FROM posted_items WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2 OFFSET $3',
+        [userId, limit, offset]
+      );
+      return { rows: res.rows, total };
+    }
+
     const res = await db.query(
       'SELECT * FROM posted_items WHERE user_id = $1 ORDER BY created_at DESC',
       [userId]
     );
-    return res.rows;
+    return { rows: res.rows, total };
   },
 
   findById: async (id) => {
@@ -61,34 +75,54 @@ const postedItemModel = {
     return res.rows[0];
   },
 
-  findActivePublic: async (category) => {
-    const baseWhere = `
-      WHERE p.is_deactivated = false
-        AND p.pickup_end > now()
-        AND p.available_quantity > 0
-    `;
+  findActivePublic: async (category, { restaurantId, limit, offset } = {}) => {
+    const conditions = [
+      'p.is_deactivated = false',
+      'p.pickup_end > now()',
+      'p.available_quantity > 0',
+    ];
+    const params = [];
+
+    if (category && category !== 'All') {
+      params.push(category);
+      conditions.push(`p.category = $${params.length}`);
+    }
+
+    if (restaurantId) {
+      params.push(restaurantId);
+      conditions.push(`p.user_id = $${params.length}`);
+    }
+
+    const whereClause = `WHERE ${conditions.join(' AND ')}`;
+
+    const countRes = await db.query(
+      `SELECT COUNT(*)::int AS total FROM posted_items p ${whereClause}`,
+      params
+    );
+    const total = countRes.rows[0]?.total || 0;
 
     const selectSql = `
       SELECT p.*, u.business_name, u.address
       FROM posted_items p
       JOIN users u ON u.id = p.user_id
+      ${whereClause}
+      ORDER BY p.created_at DESC
     `;
 
     let itemsRes;
-    if (!category || category === 'All') {
+    if (limit !== undefined && offset !== undefined) {
+      const pageParams = [...params, limit, offset];
       itemsRes = await db.query(
-        `${selectSql} ${baseWhere} ORDER BY p.created_at DESC`
+        `${selectSql} LIMIT $${pageParams.length - 1} OFFSET $${pageParams.length}`,
+        pageParams
       );
     } else {
-      itemsRes = await db.query(
-        `${selectSql} ${baseWhere} AND p.category = $1 ORDER BY p.created_at DESC`,
-        [category]
-      );
+      itemsRes = await db.query(selectSql, params);
     }
 
     const items = itemsRes.rows;
     if (items.length === 0) {
-      return { items: [], imagesByUser: {} };
+      return { items: [], imagesByUser: {}, total };
     }
 
     const userIds = [...new Set(items.map((item) => item.user_id))];
@@ -105,7 +139,7 @@ const postedItemModel = {
       imagesByUser[row.user_id].push(row.image_url);
     }
 
-    return { items, imagesByUser };
+    return { items, imagesByUser, total };
   },
 };
 

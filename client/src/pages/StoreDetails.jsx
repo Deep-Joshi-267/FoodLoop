@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { Toast } from '../components/common/Toast/Toast';
 import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
+import { Pagination } from '../components/common/Pagination/Pagination';
 import { CountdownTimer } from '../components/listings/CountdownTimer/CountdownTimer';
 import { useCart } from '../context/CartContext';
 import { MOCK_STORES } from '../data/mockStores';
@@ -21,6 +22,10 @@ export const StoreDetails = () => {
 
   const mockStore = MOCK_STORES.find((s) => s.id === id);
 
+  const [page, setPage] = useState(1);
+  const [totalItems, setTotalItems] = useState(0);
+  const STORE_LIMIT = 10;
+
   useEffect(() => {
     if (mockStore) return;
     let isMounted = true;
@@ -28,7 +33,7 @@ export const StoreDetails = () => {
 
     const fetchLiveStore = async () => {
       try {
-        const res = await fetch(`${BACKEND_URL}/api/posted-items`);
+        const res = await fetch(`${BACKEND_URL}/api/posted-items?restaurant_id=${encodeURIComponent(id)}&page=${page}&limit=${STORE_LIMIT}`);
         if (res.ok) {
           const data = await res.json();
           const found = (data.stores || []).find((s) => String(s.id) === String(id));
@@ -40,6 +45,7 @@ export const StoreDetails = () => {
                 image: item.image.startsWith('http') ? item.image : `${BACKEND_URL}${item.image}`,
               })),
             });
+            setTotalItems(data.total || 0);
           }
         }
       } catch (err) {
@@ -53,7 +59,7 @@ export const StoreDetails = () => {
     return () => {
       isMounted = false;
     };
-  }, [id, mockStore]);
+  }, [id, mockStore, page]);
 
   const store = mockStore || liveStore;
 
@@ -131,6 +137,7 @@ export const StoreDetails = () => {
             <div className="store-items-list">
               {[...store.items]
                 .sort((a, b) => new Date(a.pickupDeadline).getTime() - new Date(b.pickupDeadline).getTime())
+                .slice(mockStore ? (page - 1) * STORE_LIMIT : 0, mockStore ? page * STORE_LIMIT : undefined)
                 .map((item) => (
                 <div key={item.id} className="menu-item-row">
                   {/* Left Side: Veg/Non-Veg, Name, Price, Description */}
@@ -223,6 +230,15 @@ export const StoreDetails = () => {
                 </div>
               ))}
             </div>
+            <Pagination
+              page={page}
+              total={mockStore ? store.items.length : totalItems}
+              limit={STORE_LIMIT}
+              onPageChange={(nextPage) => {
+                setPage(nextPage);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
           </div>
         </div>
       </Container>

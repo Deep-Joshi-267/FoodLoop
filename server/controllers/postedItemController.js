@@ -92,12 +92,16 @@ const postedItemController = {
   getMyPostedItems: async (req, res) => {
     try {
       const userId = req.user.sub;
-      const rows = await postedItemModel.findByUserId(userId);
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = Math.max(1, parseInt(req.query.limit, 10) || 10);
+      const offset = (page - 1) * limit;
+
+      const { rows, total } = await postedItemModel.findByUserId(userId, { limit, offset });
       const items = rows.map((row) => ({
         ...row,
         status: computeStatus(row),
       }));
-      return res.status(200).json({ items });
+      return res.status(200).json({ items, total, page, limit });
     } catch (error) {
       console.error('Error fetching owner posted items:', error);
       return res.status(500).json({ error: 'Failed to fetch posted items', details: error.message });
@@ -133,11 +137,20 @@ const postedItemController = {
     }
   },
 
-  // GET /api/posted-items (public, for Explore)
+  // GET /api/posted-items (public, for Explore & StoreDetails)
   getPublicPostedItems: async (req, res) => {
     try {
-      const { category } = req.query;
-      const { items: rows, imagesByUser } = await postedItemModel.findActivePublic(category);
+      const { category, restaurant_id } = req.query;
+      const hasPagination = req.query.page !== undefined || req.query.limit !== undefined;
+      const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+      const limit = hasPagination ? Math.max(1, parseInt(req.query.limit, 10) || 15) : undefined;
+      const offset = hasPagination ? (page - 1) * limit : undefined;
+
+      const { items: rows, imagesByUser, total } = await postedItemModel.findActivePublic(category, {
+        restaurantId: restaurant_id || undefined,
+        limit,
+        offset,
+      });
       const items = rows.map((row) => ({
         ...row,
         status: 'ACTIVE',
@@ -179,6 +192,9 @@ const postedItemController = {
       return res.status(200).json({
         items,
         stores: Object.values(storesMap),
+        total,
+        page,
+        limit: limit || total,
       });
     } catch (error) {
       console.error('Error fetching public posted items:', error);

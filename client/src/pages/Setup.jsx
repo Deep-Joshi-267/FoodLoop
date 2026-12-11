@@ -3,6 +3,7 @@ import { Container } from '../components/common/Container/Container';
 import { Button } from '../components/common/Button/Button';
 import { Modal } from '../components/common/Modal/Modal';
 import { Toast } from '../components/common/Toast/Toast';
+import { Pagination } from '../components/common/Pagination/Pagination';
 import { useAuth } from '../context/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import './Setup.css';
@@ -84,41 +85,66 @@ const getSearchableDateString = (isoString) => {
   return isToday ? `today ${formatted}` : formatted;
 };
 
+const SETUP_DRAFT_KEY = 'foodloop_setup_draft';
+const SETUP_VIEW_KEY = 'foodloop_setup_view';
+const SETUP_LIMIT = 10;
+
+const loadSetupDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(SETUP_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const Setup = () => {
   const [activeTab, setActiveTab] = useState(() => {
     return sessionStorage.getItem('foodloop_setup_tab') || 'post';
   }); // 'post' | 'reserved'
-  const [postView, setPostView] = useState('list'); // 'list' | 'form'
+  const [postView, setPostView] = useState(() => {
+    return sessionStorage.getItem(SETUP_VIEW_KEY) || 'list';
+  }); // 'list' | 'form'
   const { profile, session } = useAuth();
 
   useEffect(() => {
     sessionStorage.setItem('foodloop_setup_tab', activeTab);
   }, [activeTab]);
 
+  useEffect(() => {
+    sessionStorage.setItem(SETUP_VIEW_KEY, postView);
+  }, [postView]);
+
   // Page 1 state (Post Items)
   const [items, setItems] = useState([]);
+  const [itemsPage, setItemsPage] = useState(1);
+  const [itemsTotal, setItemsTotal] = useState(0);
   const [loadingItems, setLoadingItems] = useState(true);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deactivating, setDeactivating] = useState(false);
+  const [showBackConfirm, setShowBackConfirm] = useState(false);
 
   // Reserved Items tab state
   const [receivedOrders, setReceivedOrders] = useState([]);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const [ordersTotal, setOrdersTotal] = useState(0);
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [reservedSearchInput, setReservedSearchInput] = useState('');
   const [debouncedReservedSearch, setDebouncedReservedSearch] = useState('');
   const [fulfillingId, setFulfillingId] = useState(null);
 
-  // Page 2 form state
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState('Dessert');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [availableQty, setAvailableQty] = useState('');
-  const [isVeg, setIsVeg] = useState(true);
-  const [pickupStart, setPickupStart] = useState('');
-  const [pickupEnd, setPickupEnd] = useState('');
+  // Page 2 form state (restored from sessionStorage draft if present)
+  const initialDraft = loadSetupDraft();
+  const [name, setName] = useState(() => initialDraft?.name || '');
+  const [category, setCategory] = useState(() => initialDraft?.category || 'Dessert');
+  const [description, setDescription] = useState(() => initialDraft?.description || '');
+  const [price, setPrice] = useState(() => initialDraft?.price || '');
+  const [availableQty, setAvailableQty] = useState(() => initialDraft?.availableQty || '');
+  const [isVeg, setIsVeg] = useState(() => (initialDraft?.isVeg !== undefined ? initialDraft.isVeg : true));
+  const [pickupStart, setPickupStart] = useState(() => initialDraft?.pickupStart || '');
+  const [pickupEnd, setPickupEnd] = useState(() => initialDraft?.pickupEnd || '');
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [formError, setFormError] = useState('');
@@ -153,15 +179,53 @@ export const Setup = () => {
     return () => clearTimeout(timer);
   }, [reservedSearchInput]);
 
-  const fetchReceivedOrders = async () => {
+  useEffect(() => {
+    if (postView !== 'form') return;
+    try {
+      sessionStorage.setItem(
+        SETUP_DRAFT_KEY,
+        JSON.stringify({
+          name,
+          category,
+          description,
+          price,
+          availableQty,
+          isVeg,
+          pickupStart,
+          pickupEnd,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [postView, name, category, description, price, availableQty, isVeg, pickupStart, pickupEnd]);
+
+  const clearDraftAndForm = () => {
+    sessionStorage.removeItem(SETUP_DRAFT_KEY);
+    setName('');
+    setCategory('Dessert');
+    setDescription('');
+    setPrice('');
+    setAvailableQty('');
+    setIsVeg(true);
+    setPickupStart('');
+    setPickupEnd('');
+    setImageFile(null);
+    setImagePreview('');
+    setFormError('');
+    setDescAiError('');
+  };
+
+  const fetchReceivedOrders = async (targetPage = ordersPage) => {
     if (!session?.access_token) return;
     try {
-      const res = await fetch(`${BACKEND_URL}/api/orders/received`, {
+      const res = await fetch(`${BACKEND_URL}/api/orders/received?page=${targetPage}&limit=${SETUP_LIMIT}`, {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
       if (res.ok) {
         const ordersData = await res.json();
         setReceivedOrders(ordersData.orders || []);
+        setOrdersTotal(ordersData.total || 0);
       }
     } catch (err) {
       console.error('Failed to fetch received orders:', err);
@@ -179,20 +243,26 @@ export const Setup = () => {
       }
       try {
         const [itemsRes, ordersRes] = await Promise.all([
-          fetch(`${BACKEND_URL}/api/posted-items/mine`, {
+          fetch(`${BACKEND_URL}/api/posted-items/mine?page=${itemsPage}&limit=${SETUP_LIMIT}`, {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }),
-          fetch(`${BACKEND_URL}/api/orders/received`, {
+          fetch(`${BACKEND_URL}/api/orders/received?page=${ordersPage}&limit=${SETUP_LIMIT}`, {
             headers: { Authorization: `Bearer ${session.access_token}` },
           }),
         ]);
         if (itemsRes.ok) {
           const data = await itemsRes.json();
-          if (isMounted) setItems(data.items || []);
+          if (isMounted) {
+            setItems(data.items || []);
+            setItemsTotal(data.total || 0);
+          }
         }
         if (ordersRes.ok) {
           const ordersData = await ordersRes.json();
-          if (isMounted) setReceivedOrders(ordersData.orders || []);
+          if (isMounted) {
+            setReceivedOrders(ordersData.orders || []);
+            setOrdersTotal(ordersData.total || 0);
+          }
         }
       } catch (err) {
         console.error('Failed to fetch owner data:', err);
@@ -207,7 +277,7 @@ export const Setup = () => {
     return () => {
       isMounted = false;
     };
-  }, [session]);
+  }, [session, itemsPage, ordersPage]);
 
   // Cleanup image preview URL
   useEffect(() => {
@@ -370,6 +440,7 @@ export const Setup = () => {
 
       setItems((prev) => [data.item, ...prev]);
       resetForm();
+      clearDraftAndForm();
       setPostView('list');
       setToast({ message: 'Item posted successfully!', type: 'success' });
     } catch (err) {
@@ -516,6 +587,12 @@ export const Setup = () => {
                           ))}
                         </tbody>
                       </table>
+                      <Pagination
+                        page={itemsPage}
+                        total={itemsTotal}
+                        limit={SETUP_LIMIT}
+                        onPageChange={setItemsPage}
+                      />
                     </div>
                   )}
                 </div>
@@ -527,7 +604,20 @@ export const Setup = () => {
                       type="button"
                       className="post-back-btn"
                       onClick={() => {
+                        const hasUnsaved =
+                          name.trim() ||
+                          description.trim() ||
+                          price ||
+                          availableQty ||
+                          pickupStart ||
+                          pickupEnd ||
+                          imageFile;
+                        if (hasUnsaved) {
+                          setShowBackConfirm(true);
+                          return;
+                        }
                         resetForm();
+                        clearDraftAndForm();
                         setPostView('list');
                       }}
                     >
@@ -829,6 +919,12 @@ export const Setup = () => {
                         ))}
                       </tbody>
                     </table>
+                    <Pagination
+                      page={ordersPage}
+                      total={ordersTotal}
+                      limit={SETUP_LIMIT}
+                      onPageChange={setOrdersPage}
+                    />
                   </div>
                 )}
               </div>
@@ -865,6 +961,39 @@ export const Setup = () => {
               disabled={deactivating}
             >
               {deactivating ? 'Removing...' : 'Confirm Remove'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={showBackConfirm}
+        onClose={() => setShowBackConfirm(false)}
+        title="Unsaved Changes"
+      >
+        <div className="deactivate-modal-body">
+          <p className="deactivate-modal-msg">
+            You have unsaved changes — are you sure you want to go back?
+          </p>
+          <div className="deactivate-modal-actions">
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => setShowBackConfirm(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => {
+                setShowBackConfirm(false);
+                resetForm();
+                clearDraftAndForm();
+                setPostView('list');
+              }}
+            >
+              Go Back
             </Button>
           </div>
         </div>
