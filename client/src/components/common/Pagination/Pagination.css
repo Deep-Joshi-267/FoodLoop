@@ -1,0 +1,38 @@
+.fl-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.fl-page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 0.7rem;
+  border-radius: var(--radius-sm, 8px);
+  border: 1px solid var(--color-border, #e5e5e5);
+  background-color: var(--color-white, #ffffff);
+  color: var(--color-dark, #1c1c1c);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.fl-page-btn:hover:not(:disabled) {
+  border-color: var(--color-primary, #e23744);
+  color: var(--color-primary, #e23744);
+}
+
+.fl-page-btn.active {
+  background-color: var(--color-primary, #e23744);
+  border-color: var(--color-primary, #e23744);
+  color: var(--color-white, #ffffff);
+}
+
+.fl-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
