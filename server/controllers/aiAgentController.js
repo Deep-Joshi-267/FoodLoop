@@ -57,6 +57,7 @@ const aiAgentController = {
           `SELECT co.order_code, co.status, co.total_price, co.created_at,
                   u.full_name AS customer_name,
                   u.phone AS customer_phone,
+                  MIN(pi.pickup_end) AS min_pickup_end,
                   COALESCE(
                     json_agg(
                       json_build_object(
@@ -70,6 +71,7 @@ const aiAgentController = {
            FROM customer_orders co
            JOIN users u ON u.id = co.customer_id
            LEFT JOIN order_items oi ON oi.order_id = co.id
+           LEFT JOIN posted_items pi ON pi.id = oi.posted_item_id
            WHERE co.restaurant_id = $1
              AND (co.created_at AT TIME ZONE 'Asia/Kolkata') >= (now() AT TIME ZONE 'Asia/Kolkata') - INTERVAL '30 days'
            GROUP BY co.id, u.full_name, u.phone
@@ -92,10 +94,25 @@ const aiAgentController = {
         status: computeItemStatus(item),
       }));
 
-      const recentOrders = recentOrdersRes.rows.map((order) => ({
-        ...order,
-        created_at: formatIST(order.created_at),
-      }));
+      const nowMs = Date.now();
+      const recentOrders = recentOrdersRes.rows.map((order) => {
+        const minPickupEndMs = order.min_pickup_end ? new Date(order.min_pickup_end).getTime() : 0;
+        let displayStatus = 'ACTIVE';
+        if (order.status === 'cancelled') {
+          displayStatus = 'CANCELLED';
+        } else if (order.status === 'fulfilled') {
+          displayStatus = 'FULFILLED';
+        } else if (minPickupEndMs < nowMs) {
+          displayStatus = 'EXPIRED';
+        }
+
+        const { min_pickup_end, ...rest } = order;
+        return {
+          ...rest,
+          status: displayStatus,
+          created_at: formatIST(order.created_at),
+        };
+      });
 
       const snapshot = {
         analytics,
