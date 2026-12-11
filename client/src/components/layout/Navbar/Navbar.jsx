@@ -16,17 +16,24 @@ export const Navbar = () => {
   const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState('Indiranagar, Bengaluru');
   const [searchQuery, setSearchQuery] = useState('');
-  const { user, profile, signOut } = useAuth();
+  const [suggestions, setSuggestions] = useState({ items: [], restaurants: [] });
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestionsFetched, setSuggestionsFetched] = useState(false);
+  const { user, profile, session, signOut } = useAuth();
   const { requireAuth } = useRequireAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
+  const searchWrapperRef = useRef(null);
 
-  // Close profile dropdown when clicking outside
+  // Close profile dropdown & search suggestions when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
         setIsProfileDropdownOpen(false);
+      }
+      if (searchWrapperRef.current && !searchWrapperRef.current.contains(e.target)) {
+        setShowSuggestions(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -81,11 +88,45 @@ export const Navbar = () => {
 
   const handleSearchChange = (value) => {
     setSearchQuery(value);
+    if (!value.trim()) {
+      setSuggestions({ items: [], restaurants: [] });
+      setShowSuggestions(false);
+      setSuggestionsFetched(false);
+    }
     if (location.pathname === '/explore') {
       const trimmed = value.trim();
       navigate(trimmed ? `/explore?q=${encodeURIComponent(trimmed)}` : '/explore', { replace: true });
     }
   };
+
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (!trimmed || !session?.access_token) {
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+        const res = await fetch(`${apiUrl}/api/search/suggestions?q=${encodeURIComponent(trimmed)}`, {
+          headers: { Authorization: `Bearer ${session.access_token}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setSuggestions({
+            items: Array.isArray(data.items) ? data.items : [],
+            restaurants: Array.isArray(data.restaurants) ? data.restaurants : [],
+          });
+          setSuggestionsFetched(true);
+          setShowSuggestions(true);
+        }
+      } catch (err) {
+        console.error('Failed to fetch search suggestions:', err);
+      }
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchQuery, session?.access_token]);
 
   const handleBrowseClick = () => {
     const dealsSection = document.getElementById('featured-deals');
@@ -146,19 +187,77 @@ export const Navbar = () => {
 
         {/* Center: Clean Search Bar (hidden for restaurant owners) OR Merchant Nav (post-onboarding) */}
         {!isRestaurantOwner ? (
-          <form className="navbar-search-clean" onSubmit={handleSearchSubmit}>
-            <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
-              <circle cx="9" cy="9" r="6" />
-              <path d="M13.5 13.5L18 18" strokeLinecap="round" />
-            </svg>
-            <input
-              type="text"
-              className="search-input"
-              placeholder="Search for surplus bakery, meals, or nearby restaurants"
-              value={searchQuery}
-              onChange={(e) => handleSearchChange(e.target.value)}
-            />
-          </form>
+          <div className="navbar-search-wrapper" ref={searchWrapperRef}>
+            <form className="navbar-search-clean" onSubmit={handleSearchSubmit}>
+              <svg className="search-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="#696969" strokeWidth="2">
+                <circle cx="9" cy="9" r="6" />
+                <path d="M13.5 13.5L18 18" strokeLinecap="round" />
+              </svg>
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search for surplus bakery, meals, or nearby restaurants"
+                value={searchQuery}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                onFocus={() => {
+                  if (searchQuery.trim() && suggestionsFetched) {
+                    setShowSuggestions(true);
+                  }
+                }}
+              />
+            </form>
+
+            {showSuggestions && searchQuery.trim() && (
+              <div className="navbar-search-dropdown">
+                {suggestions.items.length === 0 && suggestions.restaurants.length === 0 ? (
+                  <div className="search-dropdown-empty">
+                    No results found for &lsquo;{searchQuery.trim()}&rsquo;
+                  </div>
+                ) : (
+                  <>
+                    {suggestions.items.length > 0 && (
+                      <div className="search-dropdown-section">
+                        <div className="search-dropdown-label">Items</div>
+                        {suggestions.items.map((itemName) => (
+                          <button
+                            key={itemName}
+                            type="button"
+                            className="search-dropdown-item"
+                            onClick={() => {
+                              setSearchQuery(itemName);
+                              setShowSuggestions(false);
+                              navigate(`/explore?q=${encodeURIComponent(itemName)}`);
+                            }}
+                          >
+                            {itemName}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {suggestions.restaurants.length > 0 && (
+                      <div className="search-dropdown-section">
+                        <div className="search-dropdown-label">Restaurants</div>
+                        {suggestions.restaurants.map((rest) => (
+                          <button
+                            key={rest.id}
+                            type="button"
+                            className="search-dropdown-item"
+                            onClick={() => {
+                              setSearchQuery(rest.name);
+                              setShowSuggestions(false);
+                              navigate(`/store/${rest.id}`);
+                            }}
+                          >
+                            {rest.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </div>
         ) : location.pathname !== '/information' ? (
           <nav className="navbar-merchant-nav" aria-label="Merchant Navigation">
             <Link
