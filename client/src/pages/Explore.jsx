@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Container } from '../components/common/Container/Container';
 import { FloatingCart } from '../components/common/FloatingCart/FloatingCart';
-import { MOCK_STORES } from '../data/mockStores';
 import { StoreCard } from '../components/listings/StoreCard/StoreCard';
 import { Pagination } from '../components/common/Pagination/Pagination';
 import './Explore.css';
@@ -145,7 +144,7 @@ export const Explore = () => {
   }, []);
 
   const activeCategoryObj = FOOD_CATEGORIES.find((c) => c.id === selectedCategory);
-  const allStores = [...liveStores, ...MOCK_STORES];
+  const allStores = liveStores;
 
   useEffect(() => {
     setPage(1);

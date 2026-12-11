@@ -37,19 +37,6 @@ export const MOCK_STORES = [
         category: 'desserts',
         image: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=400&q=80',
       },
-      ...Array.from({ length: 12 }, (_, idx) => ({
-        id: `item-10${idx + 3}`,
-        name: `Fresh Bakery Surprise Box #${idx + 1}`,
-        description: 'Assorted fresh-baked pastries, rolls, and loaves from today’s batch.',
-        originalPrice: 260,
-        discountedPrice: 89 + idx * 5,
-        availableQuantity: 4,
-        pickupWindow: 'Today, 9:00 PM - 10:00 PM',
-        pickupDeadline: getFutureDeadline(45 + idx * 5),
-        isVeg: true,
-        category: 'desserts',
-        image: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=400&q=80',
-      })),
     ],
   },
   {
@@ -214,27 +201,4 @@ export const MOCK_STORES = [
       },
     ],
   },
-  ...Array.from({ length: 14 }, (_, idx) => ({
-    id: `store-extra-${idx + 1}`,
-    name: `Local Surplus Kitchen #${idx + 1}`,
-    distance: `${(1.1 + idx * 0.3).toFixed(1)} km`,
-    showcaseImages: [
-      'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=700&q=80',
-    ],
-    items: [
-      {
-        id: `item-extra-${idx + 1}`,
-        name: `Chef's Surplus Meal Box #${idx + 1}`,
-        description: 'Freshly prepared surplus meal packed for evening pickup.',
-        originalPrice: 250,
-        discountedPrice: 99,
-        availableQuantity: 5,
-        pickupWindow: 'Today, 8:30 PM - 9:45 PM',
-        pickupDeadline: getFutureDeadline(40 + idx * 5),
-        isVeg: idx % 2 === 0,
-        category: 'other',
-        image: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=400&q=80',
-      },
-    ],
-  })),
 ];
