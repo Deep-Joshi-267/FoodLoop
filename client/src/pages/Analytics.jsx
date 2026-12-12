@@ -19,7 +19,7 @@ import { useCountUp } from '../hooks/useCountUp';
 import { APP_CONFIG } from '../config/appConfig';
 import './Analytics.css';
 
-const BACKEND_URL = 'http://localhost:5000';
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const STATUS_COLORS = {
   Fulfilled: '#10B981',

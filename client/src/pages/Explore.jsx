@@ -6,7 +6,7 @@ import { StoreCard } from '../components/listings/StoreCard/StoreCard';
 import { Pagination } from '../components/common/Pagination/Pagination';
 import './Explore.css';
 
-const BACKEND_URL = 'http://localhost:5000';
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 const CATEGORY_MAP = {
   all: 'All',

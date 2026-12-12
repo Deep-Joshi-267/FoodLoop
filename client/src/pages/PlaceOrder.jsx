@@ -7,7 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { APP_CONFIG } from '../config/appConfig';
 import './PlaceOrder.css';
 
-const BACKEND_URL = 'http://localhost:5000';
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export const PlaceOrder = () => {
   const { cart, updateQuantity, clearCart } = useCart();

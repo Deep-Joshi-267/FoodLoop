@@ -1,4 +1,5 @@
 const postedItemModel = require('../models/postedItemModel');
+const { isCloudinaryConfigured, uploadBufferToCloudinary } = require('../config/cloudinary');
 
 const ALLOWED_CATEGORIES = [
   'Dessert',
@@ -63,7 +64,9 @@ const postedItemController = {
       }
 
       const isVegBool = is_veg === true || is_veg === 'true';
-      const imageUrl = `/uploads/${req.file.filename}`;
+      const imageUrl = isCloudinaryConfigured()
+        ? await uploadBufferToCloudinary(req.file.buffer, 'foodloop/items')
+        : `/uploads/${req.file.filename}`;
 
       const created = await postedItemModel.createItem({
         userId,

@@ -1,4 +1,5 @@
 const restaurantImageModel = require('../models/restaurantImageModel');
+const { isCloudinaryConfigured, uploadBufferToCloudinary } = require('../config/cloudinary');
 
 const restaurantImageController = {
   // GET /api/restaurant-images
@@ -27,14 +28,20 @@ const restaurantImageController = {
         try {
           const parsed = JSON.parse(req.body.existingImageUrls);
           if (Array.isArray(parsed)) {
-            existingUrls = parsed.filter((u) => typeof u === 'string' && u.startsWith('/uploads/'));
+            existingUrls = parsed.filter(
+              (u) => typeof u === 'string' && (u.startsWith('/uploads/') || u.startsWith('https://'))
+            );
           }
         } catch {
           existingUrls = [];
         }
       }
 
-      const newUrls = files.map((file) => `/uploads/${file.filename}`);
+      const newUrls = isCloudinaryConfigured()
+        ? await Promise.all(
+            files.map((file) => uploadBufferToCloudinary(file.buffer, 'foodloop/restaurants'))
+          )
+        : files.map((file) => `/uploads/${file.filename}`);
       const combinedUrls = [...existingUrls, ...newUrls];
 
       if (combinedUrls.length < 2 || combinedUrls.length > 4) {

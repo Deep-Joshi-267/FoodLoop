@@ -10,7 +10,7 @@ import { MOCK_STORES } from '../data/mockStores';
 import { APP_CONFIG } from '../config/appConfig';
 import './StoreDetails.css';
 
-const BACKEND_URL = 'http://localhost:5000';
+const BACKEND_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export const StoreDetails = () => {
   const { id } = useParams();
