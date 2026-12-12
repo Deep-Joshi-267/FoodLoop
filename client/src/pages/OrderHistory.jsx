@@ -168,7 +168,9 @@ export const OrderHistory = () => {
                       <img
                         src={
                           order.restaurant_image
-                            ? `${BACKEND_URL}${order.restaurant_image}`
+                            ? order.restaurant_image.startsWith('http')
+                              ? order.restaurant_image
+                              : `${BACKEND_URL}${order.restaurant_image}`
                             : 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=200&q=80'
                         }
                         alt={order.restaurant_name}
