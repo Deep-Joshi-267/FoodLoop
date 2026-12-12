@@ -182,16 +182,27 @@ export const OrderHistory = () => {
                       </div>
                     </div>
 
-                    <div
-                      className="oh-status-badge"
-                      title={order.status === 'active' ? 'Active' : 'Cancelled'}
-                    >
-                      <span
-                        className={`oh-status-dot ${
-                          order.status === 'active' ? 'is-active' : 'is-cancelled'
-                        }`}
-                      />
-                    </div>
+                    {(() => {
+                      let statusLabel = 'Cancelled';
+                      let statusClass = 'is-cancelled';
+                      if (order.status === 'fulfilled') {
+                        statusLabel = 'Fulfilled';
+                        statusClass = 'is-fulfilled';
+                      } else if (order.status === 'active') {
+                        if (order.can_cancel === false) {
+                          statusLabel = 'Expired';
+                          statusClass = 'is-expired';
+                        } else {
+                          statusLabel = 'Active';
+                          statusClass = 'is-active';
+                        }
+                      }
+                      return (
+                        <div className="oh-status-badge" title={statusLabel}>
+                          <span className={`oh-status-dot ${statusClass}`} />
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   {/* Items List */}

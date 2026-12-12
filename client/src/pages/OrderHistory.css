@@ -146,6 +146,16 @@
   box-shadow: 0 0 0 3px rgba(226, 55, 68, 0.16);
 }
 
+.oh-status-dot.is-fulfilled {
+  background-color: #2563EB;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+.oh-status-dot.is-expired {
+  background-color: #D97706;
+  box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16);
+}
+
 /* Items */
 .oh-items-list {
   display: flex;
