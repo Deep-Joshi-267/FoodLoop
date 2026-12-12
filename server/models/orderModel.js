@@ -198,7 +198,7 @@ const orderModel = {
       };
     });
 
-    return { orders: mappedOrders, total };
+    return mappedOrders;
   },
 
   cancelOrder: async ({ orderId, customerId }) => {
