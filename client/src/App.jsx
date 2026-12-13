@@ -36,7 +36,7 @@ const HomeRoute = () => {
   return <Home />;
 };
 
-const ProtectedRoute = ({ children, allowedRole }) => {
+const ProtectedRoute = ({ children, allowedRole, requireCompleteProfile = true }) => {
   const { user, profile, loading } = useAuth();
   if (loading) return <PageLoader />;
   if (!user) {
@@ -57,6 +57,14 @@ const ProtectedRoute = ({ children, allowedRole }) => {
     return <Navigate to="/enter-details" replace />;
   }
 
+  if (
+    userRole === 'customer' &&
+    requireCompleteProfile &&
+    !(profile?.full_name?.trim() && profile?.phone?.trim() && profile?.address?.trim())
+  ) {
+    return <Navigate to="/enter-details" replace />;
+  }
+
   return children;
 };
 
@@ -72,7 +80,7 @@ export const App = () => {
               <Route
                 path="/enter-details"
                 element={
-                  <ProtectedRoute allowedRole="customer">
+                  <ProtectedRoute allowedRole="customer" requireCompleteProfile={false}>
                     <EnterDetails />
                   </ProtectedRoute>
                 }
